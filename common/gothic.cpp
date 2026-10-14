@@ -254,6 +254,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("DEBUG",        "touchControls", 0);
   defaults->set("DEBUG",        "gamepadControls", 0);
   defaults->set("GAME",         "cameraSwimming", 0);
+  defaults->set("GAME",         "skipPickupAnimation", 0);
   defaults->set("GAME",         "cameraFollowSpeed", 2.f);
 
 
