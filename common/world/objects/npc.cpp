@@ -3937,6 +3937,7 @@ bool Npc::finishingMove() {
     return false;
 
   if(doAttack(Anim::AttackFinish,BS_HIT)) {
+    currentTarget->lastHit = this;   // the killer: OTHER of ZS_DEAD (the experience of the player)
     if(owner.script().hasDma()) {
       // the mods of Ikarus and LeGo hook ChangeAttribute (CoM keeps its important characters alive, hit points stay 1)
       currentTarget->changeHitpoints(-currentTarget->hnpc->attribute[ATR_HITPOINTS]);
