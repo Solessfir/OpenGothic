@@ -158,6 +158,7 @@ class MoveAlgo final {
 
     float               mulSpeed  = 1.f;
     VelocityEstimate    fall;
+    float               fallTop   = 0.f; // highest point of the current fall
 
     uint64_t            climbStart=0;
     Tempest::Vec3       climbPos0={};
