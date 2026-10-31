@@ -301,6 +301,18 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       fall.add(dp, float(dt));
       }
     else if(!dead) {
+      // The take-off ends with the body already on its way down: averaged over the arc the vertical speed is about zero,
+      // and the body would hang in the air. Gothic 1's take-off also moves much faster than its run, launching the hero
+      // off ledges; the flight keeps at most the running speed.
+      auto speed = fall.resolve();
+      speed.y = std::min(speed.y, 0.f);
+      const float run = npc.visual.runSpeed();
+      const float hor = Tempest::Vec2(speed.x,speed.z).length();
+      if(run>0 && hor>run) {
+        speed.x *= run/hor;
+        speed.z *= run/hor;
+        }
+      fall.set(speed);
       setState(InAir);
       }
     return true;
