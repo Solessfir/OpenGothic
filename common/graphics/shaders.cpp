@@ -96,8 +96,10 @@ static bool hasBindless() {
 static bool hasTesselation() {
   const auto& p = Resources::device().properties();
 #if defined(__ANDROID__)
-  // PowerVR BXM-8-256 fails to build the tessellated water pipeline (VK_ERROR_UNKNOWN); water draws untessellated
-  if(std::string_view(p.name).find("PowerVR")!=std::string_view::npos) {
+  // PowerVR BXM-8-256 fails to build the tessellated water pipeline (VK_ERROR_UNKNOWN), and tessellating
+  // the large water patches is too slow on Mali (G52): water draws untessellated
+  const std::string_view name = p.name;
+  if(name.find("PowerVR")!=std::string_view::npos || name.find("Mali")!=std::string_view::npos) {
     Log::i("Disabling tessellation for ",p.name);
     return false;
     }
