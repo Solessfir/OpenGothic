@@ -3284,7 +3284,8 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
           return;
         if(qDistTo(other)>float(r))
           return;
-        other.aiPush(AiQueue::aiStartState(act.func,1,other.currentOther,other.currentVictim,other.hnpc->wp));
+        // The caster is 'other' of the new state: the Fear spell's flee state runs away from 'other'
+        other.aiPush(AiQueue::aiStartState(act.func,1,this,other.currentVictim,other.hnpc->wp));
         });
       break;
       }
