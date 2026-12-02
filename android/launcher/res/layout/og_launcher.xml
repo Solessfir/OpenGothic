@@ -99,6 +99,23 @@
                     android:textSize="14sp"
                     android:visibility="gone" />
 
+                <Button
+                    android:id="@+id/og_language"
+                    style="@style/Launcher.Button.Secondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="10dp"
+                    android:minHeight="44dp"
+                    android:background="@drawable/og_pill"
+                    android:contentDescription="@string/og_language"
+                    android:drawableStart="@drawable/og_ic_language"
+                    android:drawablePadding="8dp"
+                    android:drawableTint="@color/og_muted"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="16dp"
+                    android:textSize="14sp"
+                    app:fontFamily="@font/og_plex_regular" />
+
                 <LinearLayout
                     android:id="@+id/og_account"
                     android:layout_width="wrap_content"

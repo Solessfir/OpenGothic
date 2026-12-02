@@ -199,6 +199,8 @@
     <string name="og_controls_screens_title">Diálogos, vídeos y menús</string>
     <string name="og_controls_screens">Pulsa una respuesta para elegirla o cualquier otro lugar para saltar una frase, un vídeo o una pantalla de capítulo. Pulsa directamente las opciones de los menús y fuera de un menú para cerrarlo. Oculta los botones en Opciones › Ajustes del juego › Interfaz táctil.</string>
     <string name="og_voices">Doblaje</string>
+    <string name="og_language">Idioma</string>
+    <string name="og_language_auto">Automático</string>
     <string name="og_voice_in_use">en uso</string>
     <string name="og_voice_downloaded">descargado</string>
     <string name="og_voice_not_downloaded">sin descargar</string>
