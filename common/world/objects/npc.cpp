@@ -5502,6 +5502,10 @@ bool Npc::canSeeItem(const Item& it, bool freeLos) const {
       return false;
     }
 
+  // An item pressed into the surface it lies on is hit by the ray in that surface right at the item, which does not hide it
+  // (the stone tablet half buried in the ice dragon's gold)
+  const float embedded = 30.f;
+
   if(auto bbox = it.bBox()) {
     // npc eyesight height
     auto  at     = it.midPosition();
@@ -5510,11 +5514,19 @@ bool Npc::canSeeItem(const Item& it, bool freeLos) const {
     float tHit   = DynamicWorld::rayBox(cen, dir, tMax, it.transform(), bbox[0], bbox[1]);
 
     const auto r = owner.physic()->ray(cen, cen+dir*tHit);
-    if(r.hasCol)
-      return false;
+    if(r.hasCol) {
+      auto inv = it.transform();
+      auto hit = r.v;
+      inv.inverse();
+      inv.project(hit);
+      const bool atItem = hit.x>=bbox[0].x-embedded && hit.y>=bbox[0].y-embedded && hit.z>=bbox[0].z-embedded &&
+                          hit.x<=bbox[1].x+embedded && hit.y<=bbox[1].y+embedded && hit.z<=bbox[1].z+embedded;
+      if(!atItem)
+        return false;
+      }
     } else {
     const auto r = owner.physic()->ray(cen, itMid);
-    if(r.hasCol)
+    if(r.hasCol && (r.v-itMid).length()>embedded)
       return false;
     }
 
