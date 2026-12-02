@@ -77,6 +77,7 @@ class World final {
 
     const WayPoint&      startPoint() const;
     const WayPoint&      deadPoint() const;
+    bool                 hasDeadPoint() const;
 
     void                 detectNpcNear(std::function<void(Npc&)> f);
     void                 detectNpc (const Tempest::Vec3& p, const float r, const std::function<void(Npc&)>& f);

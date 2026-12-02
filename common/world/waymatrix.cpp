@@ -131,12 +131,22 @@ const WayPoint &WayMatrix::startPoint() const {
   return p;
   }
 
-const WayPoint& WayMatrix::deadPoint() const {
-  for(auto& i:indexPoints)
-    if(i->name=="TOT")
-      return *i;
+static const WayPoint& noDeadPoint() {
   static WayPoint p(Vec3(-1000,-1000,-1000),"TOT");
   return p;
+  }
+
+const WayPoint& WayMatrix::deadPoint() const {
+  auto it = std::lower_bound(indexPoints.begin(),indexPoints.end(),"TOT",[](const WayPoint* a, std::string_view b){
+    return a->name<b;
+    });
+  if(it!=indexPoints.end() && (*it)->name=="TOT")
+    return **it;
+  return noDeadPoint();
+  }
+
+bool WayMatrix::hasDeadPoint() const {
+  return &deadPoint()!=&noDeadPoint();
   }
 
 const WayPoint* WayMatrix::findWayPoint(std::string_view name) const {
