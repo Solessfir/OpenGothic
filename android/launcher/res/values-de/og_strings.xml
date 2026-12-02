@@ -199,6 +199,8 @@
     <string name="og_controls_screens_title">Dialoge, Videos und Menüs</string>
     <string name="og_controls_screens">Tippe auf eine Antwort, um sie zu wählen, oder irgendwo anders, um einen Satz, ein Video oder einen Kapitelbildschirm zu überspringen. Tippe direkt auf Menüeinträge; ein Tippen außerhalb eines Menüs schließt es. Die Tasten blendest du in den Spieleinstellungen unter Touch UI aus.</string>
     <string name="og_voices">Sprachausgabe</string>
+    <string name="og_language">Sprache</string>
+    <string name="og_language_auto">Automatisch</string>
     <string name="og_voice_in_use">aktiv</string>
     <string name="og_voice_downloaded">heruntergeladen</string>
     <string name="og_voice_not_downloaded">nicht heruntergeladen</string>

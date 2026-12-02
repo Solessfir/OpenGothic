@@ -199,6 +199,8 @@
     <string name="og_controls_screens_title">Диалоги, видео и меню</string>
     <string name="og_controls_screens">Коснитесь ответа, чтобы выбрать его, или любого другого места, чтобы пропустить реплику, видео или экран главы. Касайтесь пунктов меню напрямую, а касание вне меню закрывает его. Скрыть кнопки можно в настройках игры, пункт Touch UI.</string>
     <string name="og_voices">Озвучка</string>
+    <string name="og_language">Язык</string>
+    <string name="og_language_auto">Автоматически</string>
     <string name="og_voice_in_use">используется</string>
     <string name="og_voice_downloaded">загружена</string>
     <string name="og_voice_not_downloaded">не загружена</string>
