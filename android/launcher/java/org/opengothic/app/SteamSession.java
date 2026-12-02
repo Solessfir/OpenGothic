@@ -22,7 +22,6 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
@@ -31,12 +30,13 @@ import in.dragonbra.javasteam.depotdownloader.IDownloadListener;
 import in.dragonbra.javasteam.depotdownloader.data.AppItem;
 import in.dragonbra.javasteam.depotdownloader.data.DownloadItem;
 import in.dragonbra.javasteam.enums.EResult;
+import in.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.CAuthentication_AllowedConfirmation;
 import in.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.EAuthSessionGuardType;
 import in.dragonbra.javasteam.steam.authentication.AuthPollResult;
+import in.dragonbra.javasteam.steam.authentication.AuthSession;
 import in.dragonbra.javasteam.steam.authentication.AuthSessionDetails;
 import in.dragonbra.javasteam.steam.authentication.AuthenticationException;
 import in.dragonbra.javasteam.steam.authentication.CredentialsAuthSession;
-import in.dragonbra.javasteam.steam.authentication.IAuthenticator;
 import in.dragonbra.javasteam.steam.authentication.QrAuthSession;
 import in.dragonbra.javasteam.steam.handlers.steamapps.License;
 import in.dragonbra.javasteam.steam.handlers.steamapps.PICSProductInfo;
@@ -120,7 +120,10 @@ final class SteamSession implements Closeable {
     private volatile DepotDownloader downloader;
     private volatile CredentialsAuthSession credentials;
     private volatile boolean emailCode;
-    private volatile Future<?> pending;
+    private volatile CompletableFuture<?> pending;
+    private volatile CompletableFuture<?> codeRequest;
+    private volatile Failure authFailure;
+    private volatile long authDeadline;
     private volatile CompletableFuture<PersonaStateCallback> profile;
     private volatile SteamID me;
 
@@ -174,33 +177,26 @@ final class SteamSession implements Closeable {
         details.password = password;
         details.deviceFriendlyName = device;
         details.persistentSession = true;
-        details.authenticator = new IAuthenticator() {
-            @Override
-            public CompletableFuture<String> getDeviceCode(boolean previousCodeWasIncorrect) {
-                CompletableFuture<String> answer = new CompletableFuture<>();
-                prompt.code(false, null, previousCodeWasIncorrect, answer);
-                return answer;
-            }
-
-            @Override
-            public CompletableFuture<String> getEmailCode(String email, boolean previousCodeWasIncorrect) {
-                emailCode = true;
-                CompletableFuture<String> answer = new CompletableFuture<>();
-                prompt.code(true, email, previousCodeWasIncorrect, answer);
-                return answer;
-            }
-
-            @Override
-            public CompletableFuture<Boolean> acceptDeviceConfirmation() {
-                prompt.approve();
-                // Poll until the Steam app approves; a code typed meanwhile goes through sendCode
-                return CompletableFuture.completedFuture(Boolean.TRUE);
-            }
-        };
+        authDeadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(5);
         try {
-            CredentialsAuthSession auth = client.getAuthentication().beginAuthSessionViaCredentials(details).get();
+            CredentialsAuthSession auth = awaitAuth(client.getAuthentication().beginAuthSessionViaCredentials(details));
             credentials = auth;
-            return finish(auth.pollingWaitForResult());
+            if (auth.getAllowedConfirmations().isEmpty()) throw new Failure(App.text(R.string.og_err_refused), false);
+            CAuthentication_AllowedConfirmation confirmation = auth.getAllowedConfirmations().get(0);
+            switch (confirmation.getConfirmationType()) {
+                case k_EAuthSessionGuardType_None:
+                    break;
+                case k_EAuthSessionGuardType_DeviceConfirmation:
+                    prompt.approve();
+                    break;
+                case k_EAuthSessionGuardType_EmailCode:
+                case k_EAuthSessionGuardType_DeviceCode:
+                    confirmCode(auth, confirmation, prompt);
+                    break;
+                default:
+                    throw new Failure(App.text(R.string.og_err_refused), false);
+            }
+            return finish(pollAuth(auth));
         } catch (AuthenticationException | InterruptedException | ExecutionException | CancellationException e) {
             throw explain(e);
         } finally {
@@ -214,10 +210,21 @@ final class SteamSession implements Closeable {
         if (auth == null) throw new Failure(App.text(R.string.og_err_code_not_waiting), false);
         EAuthSessionGuardType type = emailCode ? EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode
                 : EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode;
+        CompletableFuture<?> request = null;
         try {
-            auth.sendSteamGuardCode(code, type).get(30, TimeUnit.SECONDS);
-        } catch (AuthenticationException | InterruptedException | ExecutionException | TimeoutException | CancellationException e) {
+            checkAuth();
+            authRemaining();
+            request = auth.sendSteamGuardCode(code, type);
+            codeRequest = request;
+            checkAuth();
+            request.get(Math.min(TimeUnit.SECONDS.toNanos(30), authRemaining()), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            throw new Failure(App.text(R.string.og_err_sign_in_no_answer), false);
+        } catch (AuthenticationException | InterruptedException | ExecutionException | CancellationException e) {
             throw explain(e);
+        } finally {
+            if (codeRequest == request) codeRequest = null;
+            if (request != null && !request.isDone()) request.cancel(true);
         }
     }
 
@@ -226,28 +233,91 @@ final class SteamSession implements Closeable {
         AuthSessionDetails details = new AuthSessionDetails();
         details.deviceFriendlyName = device;
         details.persistentSession = true;
+        authDeadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(5);
         try {
-            QrAuthSession auth = client.getAuthentication().beginAuthSessionViaQR(details).get();
+            QrAuthSession auth = awaitAuth(client.getAuthentication().beginAuthSessionViaQR(details));
             auth.setChallengeUrlChanged(s -> {
                 if (s != null) prompt.qr(s.getChallengeUrl());
             });
             prompt.qr(auth.getChallengeUrl());
-            return finish(auth.pollingWaitForResult());
+            return finish(pollAuth(auth));
         } catch (AuthenticationException | InterruptedException | ExecutionException | CancellationException e) {
             throw explain(e);
         }
     }
 
-    private SteamStore.Session finish(CompletableFuture<AuthPollResult> poll) throws Failure {
-        pending = poll;
-        AuthPollResult result;
+    private void confirmCode(CredentialsAuthSession auth, CAuthentication_AllowedConfirmation confirmation, Prompt prompt)
+            throws AuthenticationException, InterruptedException, ExecutionException, Failure {
+        EAuthSessionGuardType type = confirmation.getConfirmationType();
+        emailCode = type == EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode;
+        EResult mismatch = emailCode ? EResult.InvalidLoginAuthCode : EResult.TwoFactorCodeMismatch;
+        boolean wrong = false;
+        while (true) {
+            checkAuth();
+            authRemaining();
+            CompletableFuture<String> answer = new CompletableFuture<>();
+            prompt.code(emailCode, confirmation.getAssociatedMessage(), wrong, answer);
+            String value = awaitAuth(answer);
+            if (value == null || value.isEmpty()) throw new Failure(App.text(R.string.og_stopped), false);
+            try {
+                awaitAuth(auth.sendSteamGuardCode(value, type));
+                return;
+            } catch (ExecutionException e) {
+                Throwable cause = e.getCause();
+                if (!(cause instanceof AuthenticationException) || ((AuthenticationException) cause).getResult() != mismatch) throw e;
+                wrong = true;
+            }
+        }
+    }
+
+    private AuthPollResult pollAuth(AuthSession auth) throws AuthenticationException, InterruptedException, ExecutionException, Failure {
+        // JavaSteam 1.8 polls only once after a code and treats Steam's interval in seconds as milliseconds.
+        while (true) {
+            checkAuth();
+            authRemaining();
+            AuthPollResult result = awaitAuth(auth.pollAuthSessionStatus());
+            if (result != null) return result;
+            CompletableFuture<Void> delay = new CompletableFuture<>();
+            pending = delay;
+            try {
+                checkAuth();
+                float seconds = auth.getPollingInterval();
+                long interval = Float.isFinite(seconds) && seconds > 0 ? Math.max(1L, (long) Math.ceil(seconds * 1000.0)) : 1000L;
+                delay.get(Math.min(TimeUnit.MILLISECONDS.toNanos(interval), authRemaining()), TimeUnit.NANOSECONDS);
+            } catch (TimeoutException ignored) {
+                // The next poll starts after Steam's requested interval.
+            } finally {
+                pending = null;
+            }
+        }
+    }
+
+    private long authRemaining() throws Failure {
+        long remaining = authDeadline - System.nanoTime();
+        if (remaining <= 0) throw new Failure(App.text(R.string.og_err_request_expired), false);
+        return remaining;
+    }
+
+    private void checkAuth() throws Failure {
+        if (authFailure != null) throw authFailure;
+        if (!running) throw new Failure(App.text(R.string.og_stopped), false);
+    }
+
+    private <T> T awaitAuth(CompletableFuture<T> future) throws InterruptedException, ExecutionException, Failure {
+        pending = future;
         try {
-            result = poll.get();
-        } catch (InterruptedException | ExecutionException | CancellationException e) {
-            throw explain(e);
+            checkAuth();
+            return future.get(authRemaining(), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            throw new Failure(App.text(R.string.og_err_request_expired), false);
         } finally {
             pending = null;
+            if (!future.isDone()) future.cancel(true);
         }
+    }
+
+    private SteamStore.Session finish(AuthPollResult result) throws Failure {
+        checkAuth();
         resume(new SteamStore.Session(result.getAccountName(), result.getRefreshToken()));
         return new SteamStore.Session(result.getAccountName(), result.getRefreshToken());
     }
@@ -619,8 +689,6 @@ final class SteamSession implements Closeable {
     /** Stops whatever is running; downloaded files stay for the next attempt. */
     void cancel() {
         running = false;
-        Future<?> p = pending;
-        if (p != null) p.cancel(true);
         DepotDownloader d = downloader;
         if (d != null) {
             try {
@@ -658,6 +726,11 @@ final class SteamSession implements Closeable {
     }
 
     private void failAll(Failure f) {
+        authFailure = f;
+        CompletableFuture<?> auth = pending;
+        if (auth != null) auth.completeExceptionally(f);
+        CompletableFuture<?> code = codeRequest;
+        if (code != null) code.completeExceptionally(f);
         connected.completeExceptionally(f);
         loggedOn.completeExceptionally(f);
         licenses.completeExceptionally(f);
