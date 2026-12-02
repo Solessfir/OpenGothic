@@ -199,6 +199,8 @@
     <string name="og_controls_screens_title">Dialogi, filmy i menu</string>
     <string name="og_controls_screens">Dotknij odpowiedzi, aby ją wybrać, albo dowolnego innego miejsca, aby pominąć kwestię, film lub ekran rozdziału. Dotykaj pozycji menu bezpośrednio, a dotknięcie poza menu je zamyka. Przyciski ukryjesz w ustawieniach gry, opcja Touch UI.</string>
     <string name="og_voices">Dubbing</string>
+    <string name="og_language">Język</string>
+    <string name="og_language_auto">Automatycznie</string>
     <string name="og_voice_in_use">używane</string>
     <string name="og_voice_downloaded">pobrane</string>
     <string name="og_voice_not_downloaded">nie pobrane</string>

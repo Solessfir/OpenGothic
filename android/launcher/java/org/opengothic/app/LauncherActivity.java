@@ -177,6 +177,9 @@ public final class LauncherActivity extends AppCompatActivity {
         accountAvatar = findViewById(R.id.og_account_avatar);
         accountAvatar.setClipToOutline(true);
         signIn = findViewById(R.id.og_sign_in);
+        Button language = findViewById(R.id.og_language);
+        language.setText(languageName(getResources().getConfiguration().getLocales().get(0)));
+        language.setOnClickListener(v -> showLanguage());
         signIn.setOnClickListener(v -> signIn());
         update = findViewById(R.id.og_update);
         ((TextView) findViewById(R.id.og_brand)).setText(getString(R.string.og_brand) + " " + Updates.installedVersion(this));
@@ -298,9 +301,17 @@ public final class LauncherActivity extends AppCompatActivity {
     /**
      * A German, Polish or Russian game shows the launcher in its language too, so a player of a Russian game sees
      * a Russian launcher on an English phone. The engine records the language in the game's Gothic.ini (MenuRoot).
-     * Other games leave the phone's language. Returns true when the launcher restarts in another language.
+     * Other games leave the phone's language. A language picked with the language button overrides both.
+     * Returns true when the launcher restarts in another language.
      */
     private boolean applyGameLanguage() {
+        String forced = prefs.getString("launcher_language", "");
+        if (!forced.isEmpty()) {
+            LocaleListCompat want = LocaleListCompat.forLanguageTags(forced);
+            if (want.equals(AppCompatDelegate.getApplicationLocales())) return false;
+            AppCompatDelegate.setApplicationLocales(want);
+            return true;
+        }
         File root = Library.root(this);
         Library.Game last = Library.byFolder(prefs.getString("last_game", ""));
         String lang = root != null && last != null ? GameFiles.iniValue(new File(Library.user(root, last), "Gothic.ini"), "INTERNAL", "uiLanguage") : null;
@@ -1520,6 +1531,28 @@ public final class LauncherActivity extends AppCompatActivity {
         new FocusDialog(this)
                 .setTitle(R.string.og_donate)
                 .setItems(new String[]{"Ko-fi", "PayPal"}, (d, which) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(links[which]))))
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
+    /** The language's own name; English for a phone language the launcher has no texts in, as it shows English then. */
+    private static String languageName(Locale locale) {
+        if (!java.util.Arrays.asList("de", "es", "pl", "ru").contains(locale.getLanguage())) locale = Locale.ENGLISH;
+        String name = locale.getDisplayLanguage(locale);
+        return name.isEmpty() ? name : name.substring(0, 1).toUpperCase(locale) + name.substring(1);
+    }
+
+    private void showLanguage() {
+        final String[] codes = {"", "en", "de", "es", "pl", "ru"};
+        final String[] rows = {getString(R.string.og_language_auto), "English", "Deutsch", "Español", "Polski", "Русский"};
+        int checked = java.util.Arrays.asList(codes).indexOf(prefs.getString("launcher_language", ""));
+        new FocusDialog(this)
+                .setTitle(R.string.og_language)
+                .setSingleChoiceItems(rows, Math.max(0, checked), (d, which) -> {
+                    d.dismiss();
+                    prefs.edit().putString("launcher_language", codes[which]).apply();
+                    applyGameLanguage();
+                })
                 .setNegativeButton(R.string.og_cancel, null)
                 .show();
     }
