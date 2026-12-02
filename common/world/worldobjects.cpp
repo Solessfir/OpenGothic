@@ -285,6 +285,9 @@ void WorldObjects::tick(uint64_t dt, uint64_t dtPlayer) {
     Npc& i = *ptr;
     if(i.isPlayer() || i.isDead())
       continue;
+    // Scripts park characters that leave the story at TOT, inside the rock: Pedro noticed the hero and talked through the stone
+    if(i.isAtDeadPoint())
+      continue;
 
     const uint64_t percNextTime = i.percNextTime();
     if(percNextTime<=owner.tickCount()) {

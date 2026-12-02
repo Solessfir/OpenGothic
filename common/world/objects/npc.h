@@ -307,6 +307,7 @@ class Npc final {
 
     bool      isEnemy(const Npc& other) const;
     bool      isDead() const;
+    bool      isAtDeadPoint() const;
     bool      isLie() const;
     bool      isUnconscious() const;
     bool      isDown() const;
