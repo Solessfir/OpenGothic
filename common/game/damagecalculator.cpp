@@ -149,19 +149,26 @@ DamageCalculator::Val DamageCalculator::swordDamage(Npc& nsrc, Npc& nother) {
       critChance = -1;
       }
 
+    // Strength is added once to the summed damage of all types: dragons hit with fire and fly damage, and adding strength
+    // to each type let the undead dragon hit the best dragon hunter armor for 950 instead of 550
     bool invincible = true;
+    int  dmg        = 0;
+    int  prot       = 0;
     for(unsigned int i=0; i<zenkit::DamageType::NUM; ++i) {
       if((dtype & (1<<i))==0)
         continue;
-      int vd = std::max(str + src.damage[i] - other.protection[i],0);
-      if(src.hitchance[tal]<=critChance)
-        vd = (vd-1)/10;
       if(other.protection[i]>=0) { // Filter immune
-        value += vd;
+        dmg  += src.damage[i];
+        prot += other.protection[i];
         invincible = false;
         }
       }
 
+    if(!invincible) {
+      value = std::max(str + dmg - prot,0);
+      if(src.hitchance[tal]<=critChance)
+        value = (value-1)/10;
+      }
     return Val(value,true,invincible);
     } else {
     bool invincible = true;
