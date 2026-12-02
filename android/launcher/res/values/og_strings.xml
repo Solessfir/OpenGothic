@@ -203,6 +203,9 @@
     <string name="og_voices">Voice-over</string>
     <string name="og_language">Language</string>
     <string name="og_language_auto">Automatic</string>
+    <string name="og_edition">Game version</string>
+    <string name="og_edition_notr">Night of the Raven</string>
+    <string name="og_edition_classic">Gothic II without the addon</string>
     <string name="og_voice_in_use">in use</string>
     <string name="og_voice_downloaded">downloaded</string>
     <string name="og_voice_not_downloaded">not downloaded</string>

@@ -20,6 +20,7 @@ final class GameFiles {
     // Same rules as the ZIP import (android/tools/game_package.py): the engine reads Data, _work and two ini files
     private static final String[] BLOCKED = {".exe", ".dll", ".bat", ".cmd", ".ps1", ".lnk", ".sav", ".log"};
     private static final String[] SYSTEM_FILES = {"gothicgame.ini", "thechroniclesofmyrtana.ini"};
+    static final String CLASSIC_INI = "g2_classic.ini";
 
     private GameFiles() {
     }
@@ -135,6 +136,66 @@ final class GameFiles {
         return ret;
     }
 
+    /** Steam's Gothic II brings the game without the addon as a mod: Data/ModVDF/g2_classic.mod and a language archive such as g2_classic_en.mod. */
+    static List<String> classicMods(File game) {
+        List<String> ret = new ArrayList<>();
+        File mods = child(child(game, "Data"), "ModVDF");
+        File[] list = mods == null ? null : mods.listFiles();
+        if (list == null) return ret;
+        for (File f : list) {
+            String name = f.getName().toLowerCase(Locale.ROOT);
+            if (f.isFile() && f.length() > 0 && name.startsWith("g2_classic") && name.endsWith(".mod")) ret.add(f.getName());
+        }
+        Collections.sort(ret);
+        return ret;
+    }
+
+    private static boolean isClassicIni(String lowerName) {
+        return lowerName.startsWith("g2_classic") && lowerName.endsWith(".ini");
+    }
+
+    /**
+     * The ini the engine runs the Classic mod by: Steam's own, or, for a download from before the launcher kept it,
+     * an equivalent with the archives that are there. Returns its name in System.
+     */
+    static String classicIni(File game) throws IOException {
+        File system = child(game, "System");
+        File[] list = system == null ? null : system.listFiles();
+        String found = null;
+        if (list != null) {
+            for (File f : list) {
+                String n = f.getName().toLowerCase(Locale.ROOT);
+                if (f.isFile() && isClassicIni(n) && (found == null || n.equals(CLASSIC_INI))) found = f.getName();
+            }
+        }
+        if (found != null) return found;
+        if (system == null) system = new File(game, "System");
+        if (!system.isDirectory() && !system.mkdirs()) throw new IOException("Cannot create " + system);
+        String ini = "[INFO]\r\nTitle=Gothic II Classic\r\n[FILES]\r\nVDF=" + String.join(" ", classicMods(game))
+                + "\r\n[SETTINGS]\r\nWorld=NewWorld\\NewWorld.zen\r\nPlayer=PC_HERO\r\n";
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(system, CLASSIC_INI))) {
+            out.write(ini.getBytes(StandardCharsets.ISO_8859_1));
+        }
+        return CLASSIC_INI;
+    }
+
+    /** Copies the files the target folder does not have yet. */
+    static void copyMissing(File from, File to, String... names) {
+        for (String name : names) {
+            File src = new File(from, name), dst = new File(to, name);
+            if (!src.isFile() || dst.exists()) continue;
+            try {
+                if (!to.isDirectory() && !to.mkdirs()) return;
+                try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = new java.io.FileOutputStream(dst)) {
+                    byte[] buffer = new byte[8192];
+                    for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+                }
+            } catch (IOException e) {
+                dst.delete();
+            }
+        }
+    }
+
     /** Removes everything a Windows installation has that the engine never reads. */
     static void prune(File root) throws IOException {
         File[] list = root.listFiles();
@@ -147,7 +208,8 @@ final class GameFiles {
                 File[] system = f.listFiles();
                 if (system == null) continue;
                 for (File s : system) {
-                    if (!s.isFile() || !contains(SYSTEM_FILES, s.getName().toLowerCase(Locale.ROOT))) delete(s);
+                    String n = s.getName().toLowerCase(Locale.ROOT);
+                    if (!s.isFile() || !(contains(SYSTEM_FILES, n) || isClassicIni(n))) delete(s);
                 }
             } else {
                 delete(f);

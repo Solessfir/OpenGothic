@@ -201,6 +201,9 @@
     <string name="og_voices">Озвучка</string>
     <string name="og_language">Язык</string>
     <string name="og_language_auto">Автоматически</string>
+    <string name="og_edition">Версия игры</string>
+    <string name="og_edition_notr">Ночь Ворона</string>
+    <string name="og_edition_classic">Gothic II без аддона</string>
     <string name="og_voice_in_use">используется</string>
     <string name="og_voice_downloaded">загружена</string>
     <string name="og_voice_not_downloaded">не загружена</string>
