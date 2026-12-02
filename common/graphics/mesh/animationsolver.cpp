@@ -5,6 +5,7 @@
 #include "world/world.h"
 #include "game/serialize.h"
 #include "utils/fileext.h"
+#include "utils/string_frm.h"
 #include "gothic.h"
 #include "skeleton.h"
 #include "pose.h"
@@ -134,12 +135,19 @@ const Animation::Sequence* AnimationSolver::implSolveAnim(AnimationSolver::Anim 
       }
     }
   else if(st==WeaponState::W1H || st==WeaponState::W2H) {
+    // A missing weapon attack would fall back to the fist one (Gothic 1 has no two-handed run attack): use the weapon's usual attack
+    auto attack = [&](std::string_view kind) -> const Animation::Sequence* {
+      string_frm name("T_",st==WeaponState::W1H ? "1H" : "2H",kind);
+      if(auto ret = solveFrm(name))
+        return ret;
+      return solveFrm("S_%sATTACK",st);
+      };
     if(a==Anim::Attack && pose.hasState(BS_RUN))
-      return solveFrm("T_%sATTACKMOVE",st);
+      return attack("ATTACKMOVE");
     if(a==Anim::AttackL)
-      return solveFrm("T_%sATTACKL",st);
+      return attack("ATTACKL");
     if(a==Anim::AttackR)
-      return solveFrm("T_%sATTACKR",st);
+      return attack("ATTACKR");
     if(a==Anim::Attack || a==Anim::AttackL || a==Anim::AttackR)
       return solveFrm("S_%sATTACK",st);
     if(a==Anim::AttackBlock) {
