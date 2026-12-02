@@ -552,6 +552,18 @@ void PlayerControl::toggleTargetLock() {
     }
   }
 
+// A freshly drawn weapon locks the opponent in focus: an enemy, or a character attacking the hero (an arena duel)
+void PlayerControl::autoLock(World& w, Npc& pl) {
+  auto f=w.findFocus(Focus());
+  if(f.npc==nullptr || f.npc->isDown() || !w.testFocusNpc(f.npc))
+    return;
+  if(!pl.isEnemy(*f.npc) && !(f.npc->isAttack() && f.npc->target()==&pl))
+    return;
+  controllerTarget=f.npc;
+  currentFocus=f;
+  setTarget(f.npc);
+  }
+
 void PlayerControl::switchControllerTarget(bool right) {
   if(controllerTarget==nullptr) return;
   auto world=Gothic::inst().world();
@@ -599,11 +611,22 @@ void PlayerControl::tickFocus() {
     Focus target;
     target.npc=controllerTarget;
     auto valid=w->validateFocus(target);
+    const bool targetDown=valid.npc==nullptr || valid.npc->isDown();
     // Retain focus with Gothic's existing cached-target rules, not acquisition angle tests.
-    if(valid.npc==nullptr || valid.npc->isDown() || pl->isDown() || pl->weaponState()==WeaponState::NoWeapon ||
+    if(targetDown || pl->isDown() || pl->weaponState()==WeaponState::NoWeapon ||
        w->findFocus(target).npc!=controllerTarget)
       controllerTarget=nullptr;
+    // The next enemy may need a moment to come into view
+    if(targetDown && controllerTarget==nullptr)
+      relockUntil=Tempest::Application::tickCount()+1500;
     }
+  const bool drawn=pl!=nullptr && pl->weaponState()!=WeaponState::NoWeapon;
+  const bool relock=drawn && Tempest::Application::tickCount()<relockUntil;
+  if(drawn && (!weaponWasDrawn || relock) && controllerTarget==nullptr && w!=nullptr && Gothic::settingsGetI("GAME","autoLock")!=0)
+    autoLock(*w,*pl);
+  if(!drawn || controllerTarget!=nullptr)
+    relockUntil=0;
+  weaponWasDrawn=drawn;
   currentFocus = findFocus(&currentFocus);
   if(controllerTarget!=nullptr)
     currentFocus=Focus(*controllerTarget);
@@ -640,9 +663,16 @@ void PlayerControl::tickFocus() {
     clearInput();
     }
   else if(focus.item!=nullptr && interact(*focus.item)) {
-    const bool held=pickupHeld;
-    clearInput();
-    pickupHeld=held;
+    const auto st=pl!=nullptr ? pl->bodyStateMasked() : BS_NONE;
+    if((st==BS_WALK || st==BS_RUN || st==BS_SPRINT) && Gothic::settingsGetI("GAME","skipPickupAnimation")!=0) {
+      // Instant pickup on the move: clearing the whole input would stop the hero until the next movement input,
+      // a short stop that is kept as the feedback of a normal pickup
+      ctrl[Action::ActionGeneric]=false;
+      } else {
+      const bool held=pickupHeld;
+      clearInput();
+      pickupHeld=held;
+      }
     }
 
   if(focus.npc)
@@ -655,6 +685,10 @@ void PlayerControl::clearFocus() {
   controllerReleaseAttack=false;
   currentFocus = Focus();
   controllerTarget=nullptr;
+  // A weapon drawn in a loaded save was not just drawn, so it does not lock
+  auto pl = Gothic::inst().player();
+  weaponWasDrawn = pl!=nullptr && pl->weaponState()!=WeaponState::NoWeapon;
+  relockUntil    = 0;
   pendingInteractionUntil=0;
   pendingEquipment=size_t(-1);
   }
@@ -846,7 +880,12 @@ void PlayerControl::clearInput(bool preserveTarget) {
   controllerDirectional=false;
   controllerGroundStrafe=false;
   gamepadLX=0; gamepadLY=0;
-  if(!preserveTarget) controllerTarget=nullptr;
+  if(!preserveTarget) {
+    // A lock dropped for a menu or the inventory is picked again by auto lock, as if the weapon was just drawn
+    if(controllerTarget!=nullptr)
+      weaponWasDrawn=false;
+    controllerTarget=nullptr;
+    }
   pendingInteractionUntil=0;
   autoRun=false;
   movement.reset();

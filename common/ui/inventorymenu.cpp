@@ -1109,6 +1109,8 @@ auto InventoryMenu::systemToggles(bool touch) -> std::vector<SystemToggle> {
     ret.push_back({"DEBUG","gamepadControls","Gamepad controls\nOn","Gamepad controls\nOff"});
   ret.push_back({"GAME","centerPlayerBars","HUD\nCentered","HUD\nClassic"});
   ret.push_back({"GAME","vibration","Vibration\nOn","Vibration\nOff"});
+  ret.push_back({"GAME","autoLock","Auto lock\nOn","Auto lock\nOff"});
+  ret.push_back({"GAME","damageNumbers","Damage numbers\nOn","Damage numbers\nOff"});
   return ret;
   }
 
