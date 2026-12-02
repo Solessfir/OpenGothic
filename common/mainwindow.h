@@ -113,6 +113,9 @@ class MainWindow : public Tempest::Window {
     void tickGamepad();
     void applyEquipmentWheel(size_t item);
     void applySystemWheelSelection(size_t selected, bool touch=false);
+#if defined(__MOBILE_PLATFORM__)
+    void setLayoutEditing(bool enabled);
+#endif
     void updateControllerOverlay();
     void paintControllerOverlay(Tempest::PaintEvent& event, int top);
     GamepadBindings::Context controllerContext() const;

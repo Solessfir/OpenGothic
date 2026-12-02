@@ -88,6 +88,11 @@ MainWindow::MainWindow(Device& device)
 #endif
 #if defined(__ANDROID__)
   mobileUi.onTouchStarted=[this] { setControllerInput(false); };
+  mobileUi.onLayoutDone=[this](std::string_view layout) {
+    Gothic::settingsSetS("GAME","touchLayout",layout);
+    Gothic::flushSettings();
+    setLayoutEditing(false);
+    };
 #endif
 #if defined(OPENGOTHIC_GAMEPAD)
   if(!std::filesystem::exists("Gamepad.ini")) {
@@ -650,10 +655,29 @@ void MainWindow::tickMouse(uint64_t dt) {
   }
 
 
+#if defined(__MOBILE_PLATFORM__)
+// The game waits while the player arranges the touch buttons
+void MainWindow::setLayoutEditing(bool enabled) {
+  if(mobileUi.isLayoutEditing()==enabled)
+    return;
+  player.clearInput();
+  mobileUi.setLayoutEditing(enabled);
+  if(enabled)
+    Gothic::inst().pushPause(); else
+    Gothic::inst().popPause();
+  }
+#endif
+
 void MainWindow::applySystemWheelSelection(size_t selected,bool touch) {
   const auto toggles=InventoryMenu::systemToggles(touch);
   if(selected>=toggles.size()) return;
   const auto& t=toggles[selected];
+  if(t.section==nullptr) {
+#if defined(__MOBILE_PLATFORM__)
+    setLayoutEditing(true);
+#endif
+    return;
+    }
   Gothic::settingsSetI(t.section,t.key,!Gothic::settingsGetI(t.section,t.key));
   Gothic::flushSettings();
   Feedback::play(Feedback::Effect::Confirm);
@@ -901,6 +925,8 @@ void MainWindow::onSettings() {
   mobileUi.setDebugOverlay(Gothic::settingsGetI("DEBUG", "touchControls")!=0);
   mobileUi.setButtonStyle(Gothic::settingsGetI("GAME", "touchLabels")!=0,
                           std::clamp(Gothic::settingsGetF("GAME", "touchOpacity"),0.f,1.f));
+  if(!mobileUi.isLayoutEditing())
+    mobileUi.setLayout(Gothic::settingsGetS("GAME", "touchLayout"));
 #if defined(__ANDROID__)
   if(controllerConnected) mobileUi.setDebugOverlay(false);
 #endif
