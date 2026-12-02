@@ -223,6 +223,7 @@ class GameScript final {
     auto dialogChoices(std::shared_ptr<zenkit::INpc> self, std::shared_ptr<zenkit::INpc> npc, const std::vector<uint32_t> &except, bool includeImp) -> std::vector<DlgChoice>;
     auto updateDialog (const GameScript::DlgChoice &dlg, Npc &player, Npc &npc) -> std::vector<GameScript::DlgChoice>;
     void exec(const DlgChoice &dlg, Npc &player, Npc &npc);
+    uint32_t stopInfosCount() const { return stopInfosCalls; }
     void setDialogAnswer(std::string_view text);
     bool setInfoKnown(Npc& npc, std::string_view infoName, bool known);
     /// -1: no such info, otherwise what the condition of the info says for the npc and the player (the dialog that does not appear)
@@ -611,6 +612,7 @@ class GameScript final {
     size_t                                                      gilCount=0;
     std::vector<int32_t>                                        gilAttitudes;
     int                                                         aiOutOrderId=0;
+    uint32_t                                                    stopInfosCalls=0;
 
     PerDist                                                     perceptionRanges;
 

@@ -336,8 +336,8 @@ bool DialogMenu::hasContent() const {
   return (current.time>0 || choice.size()>0);
   }
 
-bool DialogMenu::onStart(Npc &p, Npc &ot) {
-  choice         = ot.dialogChoices(p,except,state==State::PreStart);
+bool DialogMenu::onStart(Npc &p, Npc &ot, bool important) {
+  choice         = ot.dialogChoices(p,except,important || state==State::PreStart);
   state          = State::Active;
   depth          = 0;
   curentIsPl     = true;
@@ -410,7 +410,9 @@ void DialogMenu::onDoneText() {
   dlgSel = 0;
   if(choice.size()==0){
     if(depth>0) {
-      onStart(*pl,*other);
+      // Important infos run one after another before the choices: otherwise the next valid one stays pending
+      // and the character starts the same talk again. One that ends the talk leaves the next for the next talk.
+      onStart(*pl,*other,selected.title.empty() && !selectedStops);
       } else if(!haveToWaitQueues()) {
       close();
       }
@@ -528,7 +530,10 @@ void DialogMenu::onEntry(const GameScript::DlgChoice &e) {
     depth    = 1;
     dlgTrade = e.isTrade;
     except.push_back(e.scriptFn);
+    auto&          script = pl->world().script();
+    const uint32_t stops  = script.stopInfosCount();
     Gothic::inst().dialogExec(e,*pl,*other);
+    selectedStops = script.stopInfosCount()!=stops;
 
     onDoneText();
     }
