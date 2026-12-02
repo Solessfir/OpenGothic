@@ -39,8 +39,9 @@ void Mixer::setMusic(const Music& m,DMUS_EMBELLISHT_TYPES e) {
   }
 
 void Mixer::setMusicVolume(float v) {
-  if(current)
-    current->volume.store(v);
+  const auto& music = nextMus ? nextMus : current;
+  if(music)
+    music->volume.store(v);
   }
 
 int64_t Mixer::currentPlayTime() const {
@@ -139,38 +140,37 @@ void Mixer::noteOff(int64_t time) {
   }
 
 void Mixer::nextPattern() {
-  auto mus = current;
-  if(mus->pptn.size()==0) {
-    // no active music
-    pattern = nullptr;
-    return;
+  const bool changingMusic = nextMus != nullptr;
+  if(changingMusic) {
+    current = std::move(nextMus);
+    grooveCounter.store(0);
     }
 
-  auto prev = pattern;
+  const auto mus  = current;
+  const auto prev = std::move(pattern);
   for(size_t i=0;i<mus->pptn.size();++i) {
     if(mus->pptn[i]->timeTotal==0)
       continue;
     pattern = std::shared_ptr<PatternInternal>(mus,mus->pptn[i].get());
     break;
     }
-  size_t nextOff=0;
-  for(size_t i=0;i<mus->pptn.size();++i){
-    if(mus->pptn[i].get()==prev.get()) {
-      nextOff = (i+1)%mus->pptn.size();
-      break;
+  const DMUS_EMBELLISHT_TYPES em = embellishment.exchange(DMUS_EMBELLISHT_NORMAL);
+  if(changingMusic || em != DMUS_EMBELLISHT_NORMAL)
+    noteOff(std::numeric_limits<int64_t>::max());
+  if(pattern == nullptr)
+    return;
+
+  size_t nextOff = 0;
+  if(!changingMusic) {
+    for(size_t i=0;i<mus->pptn.size();++i) {
+      if(mus->pptn[i].get()==prev.get()) {
+        nextOff = (i+1)%mus->pptn.size();
+        break;
+        }
       }
     }
 
-  const DMUS_EMBELLISHT_TYPES em = embellishment.exchange(DMUS_EMBELLISHT_NORMAL);
   const int groove = getGroove();
-  if(nextMus!=nullptr) {
-    current = nextMus;
-    nextMus = nullptr;
-    grooveCounter.store(0);
-    //variationCounter.store(0);
-    nextOff=0;
-    }
-
   for(size_t i=0;i<mus->pptn.size();++i) {
     auto& ptr = mus->pptn[(i+nextOff)%mus->pptn.size()];
     if(ptr->timeTotal==0)
@@ -184,15 +184,7 @@ void Mixer::nextPattern() {
       }
     }
 
-  if(pattern->timeTotal>0) {
-    grooveCounter.fetch_add(1);
-    }
-
-  if(em!=DMUS_EMBELLISHT_NORMAL) {
-    while(active.size()>0)
-      noteOff(active[0].at);
-    }
-
+  grooveCounter.fetch_add(1);
   patStart = sampleCursor;
   patEnd   = patStart+toSamples(pattern->timeTotal);
   for(auto& i:pattern->waves)
@@ -276,7 +268,7 @@ void Mixer::mix(int16_t *out, size_t samples) {
     const int64_t e      = (sampleCursor+remain);
 
     auto& pptn         = *pat;
-    const float volume = cur->volume.load()*this->volume.load();
+    const float volume = current->volume.load() * this->volume.load();
 
     const Step stp = stepInc(pptn,b,e,remain);
     implMix(pptn,volume,out,size_t(stp.samples));
@@ -294,6 +286,7 @@ void Mixer::mix(int16_t *out, size_t samples) {
 
     if(sampleCursor==patEnd || nextMus!=nullptr) {
       nextPattern();
+      pat = pattern;
       if(!stp.isValid())
         break;
       }
