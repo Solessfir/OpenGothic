@@ -56,14 +56,15 @@ float hiZFetch(in sampler2D hiZ, in ivec2 ibbox[2]) {
   ibbox[0].x = (ibbox[0].x >> mip);
   ibbox[0].y = (ibbox[0].y >> mip);
 
+  // texelFetchOffset above mip 0 returns wrong texels on Adreno 740, which culled visible roofs and walls
   ivec2 hiZsize = textureSize(hiZ,mip);
-  float z =  texelFetchOffset(hiZ, ibbox[0], mip, ivec2(0,0)).x;
+  float z =  texelFetch(hiZ, ibbox[0], mip).x;
   if(ibbox[0].x+1<hiZsize.x)
-    z = max(z, texelFetchOffset(hiZ, ibbox[0], mip, ivec2(1,0)).x);
+    z = max(z, texelFetch(hiZ, ibbox[0]+ivec2(1,0), mip).x);
   if(ibbox[0].y+1<hiZsize.y)
-    z = max(z, texelFetchOffset(hiZ, ibbox[0], mip, ivec2(0,1)).x);
+    z = max(z, texelFetch(hiZ, ibbox[0]+ivec2(0,1), mip).x);
   if(ibbox[0].x+1<hiZsize.x && ibbox[0].y+1<hiZsize.y)
-    z = max(z, texelFetchOffset(hiZ, ibbox[0], mip, ivec2(1,1)).x);
+    z = max(z, texelFetch(hiZ, ibbox[0]+ivec2(1,1), mip).x);
 
   return z;
   }
