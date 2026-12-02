@@ -684,6 +684,10 @@ void Npc::checkHealth(bool allowUnconscious, HitSound sndMask) {
 
 void Npc::onNoHealth(bool death, HitSound sndMask) {
   invent.switchActiveWeapon(*this,Item::NSLOT);
+  // A monster's runes are body parts (the Gothic 1 ice golem heart is the Ice Cube rune): equipped items are hidden
+  // on a body, so the hearts Xardas asks for could not be taken
+  if(death && isMonster())
+    invent.unequipRunes(*this);
   // CoM: in some scenes the hero keeps the weapon when he falls unconscious
   if(death || !owner.script().dmaDropUnconscious(*this))
     visual.dropWeapon(*this);
