@@ -522,6 +522,11 @@ void MainWindow::tickGamepad() {
                            (touchWeapon==WeaponState::Fist || touchWeapon==WeaponState::W1H || touchWeapon==WeaponState::W2H) &&
                            !Gothic::inst().isPause() && Gothic::inst().checkLoading()==Gothic::LoadState::Idle);
   mobileUi.setMenuAdjustment(rootMenu.canAdjustValue() && !video.isActive());
+  if(mobileUi.isLayoutEditing() && (rootMenu.isActive() || video.isActive() || Gothic::inst().checkLoading()!=Gothic::LoadState::Idle)) {
+    // Leaving without Done keeps the old layout
+    setLayoutEditing(false);
+    onSettings();
+    }
   mobileUi.setMenuOpen(rootMenu.isActive() || video.isActive() || chapter.isActive() || console.isActive() ||
                        Gothic::inst().checkLoading()!=Gothic::LoadState::Idle);
   mobileUi.setLockPicking(inventory.isOpen()==InventoryMenu::State::LockPicking);

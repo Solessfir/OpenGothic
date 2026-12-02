@@ -4,6 +4,8 @@
 #include <Tempest/Widget>
 
 #include <functional>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 #include "utils/multifingertap.h"
@@ -83,6 +85,11 @@ class TouchInput : public Tempest::Widget {
     Tempest::Point  takeLookDelta();
     bool            isLooking() const;
     void            cancelWheel();
+    // The HUD editor: buttons are dragged, tapped to resize and held to hide, the game gets no input meanwhile
+    void            setLayoutEditing(bool enabled);
+    bool            isLayoutEditing() const { return layoutEditing; }
+    void            setLayout(std::string_view layout);
+    std::function<void(std::string_view)> onLayoutDone;
 
   private:
     int debugLeftInset = 0;
@@ -140,6 +147,25 @@ class TouchInput : public Tempest::Widget {
     void drawDebug(Tempest::Painter& p);
 
     static constexpr Command Buttons[] = {Command::Back,Command::Inventory,Command::Jump,Command::Weapon,Command::Accept,Command::Block};
+    static constexpr int     ButtonSizes[] = {70,85,100,120,140}; // percent, cycled by a tap
+    static constexpr int     MinSize = 60;
+    static constexpr int     MaxSize = 160;
+
+    struct ButtonPlace {
+      float x      = -1; // a fraction of the width and height, negative for the default place
+      float y      = -1;
+      int   size   = 100;
+      bool  hidden = false;
+      };
+
+    bool          canHide(size_t index) const;
+    auto          layoutString() const -> std::string;
+    Tempest::Rect editorButton(bool done) const;
+    void          editDown(Tempest::MouseEvent& e);
+    void          editDrag(Tempest::MouseEvent& e);
+    void          editUp(Tempest::MouseEvent& e);
+    void          editPinch();
+    void          drawEditor(Tempest::Painter& p);
     static constexpr float DirectionThreshold = 0.35f;
     static constexpr uint64_t ActionHoldMs = 180;
     static constexpr uint64_t WheelHoldMs = 400;
@@ -176,6 +202,21 @@ class TouchInput : public Tempest::Widget {
     float           buttonOpacity = 1.f;
     bool            menuOpen = false;
     bool            buttonsHidden = false;
+    ButtonPlace     places[std::size(Buttons)];
+    bool            layoutEditing = false;
+    int             editPointer = -1;
+    int             editButton = -1;
+    Tempest::Point  editAnchor;
+    Tempest::Point  editLast;
+    int             pinchPointer = -1;
+    Tempest::Point  pinchLast;
+    float           pinchDistance = 0;
+    int             pinchSize = 0;
+    uint64_t        editPressedAt = 0;
+    bool            editMoved = false;
+    bool            editHeld = false;
+    float           snapGuideX = -1.f;
+    float           snapGuideY = -1.f;
     std::vector<Tempest::Texture2d> textures;
     bool            classicCombat = true;
     bool            classicAction = false;

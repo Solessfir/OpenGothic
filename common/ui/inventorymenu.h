@@ -47,6 +47,7 @@ class InventoryMenu : public Tempest::Widget {
       System
       };
 
+    // An entry without a section is an action, not a setting
     struct SystemToggle {
       const char* section;
       const char* key;

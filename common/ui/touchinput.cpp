@@ -13,6 +13,7 @@
 #include "utils/uitext.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 
 using namespace Tempest;
@@ -65,6 +66,11 @@ void TouchInput::setDebugSafeArea(Rect area) {
 
 void TouchInput::paintEvent(Tempest::PaintEvent& e) {
   Painter p(e);
+  if(layoutEditing) {
+    drawControls(p);
+    drawEditor(p);
+    return;
+    }
   if(buttonOpacity>0.f && touchEnabled && !buttonsHidden)
     drawControls(p);
   if(debugOverlay)
@@ -181,6 +187,10 @@ void TouchInput::mouseDownEvent(Tempest::MouseEvent& e) {
     }
 
   if(onTouchStarted) onTouchStarted();
+  if(layoutEditing) {
+    editDown(e);
+    return;
+    }
 
   Touch touch;
   touch.anchor = e.pos();
@@ -252,6 +262,10 @@ void TouchInput::mouseDownEvent(Tempest::MouseEvent& e) {
   }
 
 void TouchInput::mouseDragEvent(Tempest::MouseEvent& e) {
+  if(layoutEditing) {
+    editDrag(e);
+    return;
+    }
   multiTap.move(e.mouseID,float(e.x),float(e.y),tapSlop());
   auto it = touches.find(e.mouseID);
   if(it==touches.end())
@@ -311,6 +325,10 @@ void TouchInput::mouseDragEvent(Tempest::MouseEvent& e) {
   }
 
 void TouchInput::mouseUpEvent(Tempest::MouseEvent& e) {
+  if(layoutEditing) {
+    editUp(e);
+    return;
+    }
   multiTap.move(e.mouseID,float(e.x),float(e.y),tapSlop());
   const int tap=multiTap.up(e.mouseID,Application::tickCount());
   if(tapCaptured) {
@@ -525,18 +543,36 @@ TouchInput::ButtonShape TouchInput::buttonShape(size_t index) const {
     const float a = degrees*3.14159265f/180.f;
     return PointF(attack.x+255.f*u*std::cos(a),attack.y-255.f*u*std::sin(a));
     };
+  ButtonShape ret;
   switch(Buttons[index]) {
-    case Command::Back:      return {PointF(right-52.f*u,top+56.f*u),28.f*u};
-    case Command::Inventory: return {PointF(right-52.f*u,top+156.f*u),28.f*u};
-    case Command::Block:     return {arc(180.f),42.f*u};
-    case Command::Jump:      return {arc(140.f),42.f*u};
-    case Command::Weapon:    return {arc(100.f),42.f*u};
-    default:                 return {attack,78.f*u};
+    case Command::Back:      ret = {PointF(right-52.f*u,top+56.f*u),28.f*u};  break;
+    case Command::Inventory: ret = {PointF(right-52.f*u,top+156.f*u),28.f*u}; break;
+    case Command::Block:     ret = {arc(180.f),42.f*u};                       break;
+    case Command::Jump:      ret = {arc(140.f),42.f*u};                       break;
+    case Command::Weapon:    ret = {arc(100.f),42.f*u};                       break;
+    default:                 ret = {attack,78.f*u};                           break;
     }
+
+  // The place from the HUD editor, kept on the screen
+  const auto& place = places[index];
+  ret.radius *= float(place.size)/100.f;
+  if(place.x>=0.f)
+    ret.center = PointF(place.x*float(w()),place.y*float(h()));
+  ret.center.x = std::clamp(ret.center.x,ret.radius,std::max(ret.radius,float(w())-ret.radius));
+  // Done and Reset of the HUD editor stay uncovered
+  const auto reset = editorButton(false), done = editorButton(true);
+  if(ret.center.x+ret.radius>float(reset.x) && ret.center.x-ret.radius<float(done.x+done.w))
+    ret.center.y = std::max(ret.center.y,float(done.y+done.h)+ret.radius);
+  ret.center.y = std::clamp(ret.center.y,ret.radius,std::max(ret.radius,float(h())-ret.radius));
+  return ret;
   }
 
 bool TouchInput::buttonShown(size_t index) const {
   const auto c = Buttons[index];
+  if(layoutEditing)
+    return true;
+  if(places[index].hidden)
+    return false;
   // The inventory needs no buttons: cells are tapped directly and a tap on free space closes it
   if(uiActive)
     return !inventoryNavigation && (c==Command::Back || c==Command::Accept);
@@ -590,19 +626,23 @@ void TouchInput::drawControls(Painter& p) {
   const float scale = std::min(Gothic::interfaceScale(this),u);
   auto        font  = Resources::font(scale);
   auto        small = Resources::font(scale*0.8f);
-  const bool  armed = canLock;
-  font.fade(buttonOpacity);
-  small.fade(buttonOpacity);
+  const bool  armed   = canLock;
+  // The editor shows every button, even with the opacity at zero, and dims the hidden ones
+  const float opacity = layoutEditing ? 1.f : buttonOpacity;
+  const bool  labels  = layoutEditing || buttonLabels;
+  float       dim     = 1.f;
+  font.fade(opacity);
+  small.fade(opacity);
 
   // The images leave room around the button: a circle fills 97% of its image, a rounded square 220 of 256 px.
   auto image = [&](Image i,PointF center,float size,float alpha=1.f) {
     const auto& t = textures[i];
     const int   s = int(size);
-    p.setBrush(Brush(t,Color(1.f,1.f,1.f,alpha*buttonOpacity),PaintDevice::Alpha,ClampMode::ClampToEdge));
+    p.setBrush(Brush(t,Color(1.f,1.f,1.f,alpha*opacity*dim),PaintDevice::Alpha,ClampMode::ClampToEdge));
     p.drawRect(int(center.x-size*0.5f),int(center.y-size*0.5f),s,s,0,0,t.w(),t.h());
     };
   auto below = [&](PointF center,float radius,std::string_view text,std::string_view hint) {
-    if(!buttonLabels)
+    if(!labels)
       return;
     const int width = int(radius*4.f);
     const int y     = int(center.y+radius)+font.pixelSize()+int(2.f*u);
@@ -611,7 +651,7 @@ void TouchInput::drawControls(Painter& p) {
       small.drawTextShadow(p,int(center.x)-width/2,y+small.pixelSize(),width,small.pixelSize(),UiText::tr(hint),AlignHCenter);
     };
   auto left = [&](PointF center,float radius,std::string_view text,std::string_view hint) {
-    if(!buttonLabels)
+    if(!labels)
       return;
     const int width = int(240.f*u);
     const int x     = int(center.x-radius*1.4f)-width;
@@ -629,6 +669,7 @@ void TouchInput::drawControls(Painter& p) {
       continue;
     const auto b = buttonShape(i);
     const float d = 2.f*b.radius;
+    dim = layoutEditing && places[i].hidden ? 0.3f : 1.f;
     switch(c) {
       case Command::Back:
         image(Menu,b.center,d*256.f/220.f);
@@ -674,8 +715,259 @@ void TouchInput::drawControls(Painter& p) {
 
   }
 
+bool TouchInput::canHide(size_t index) const {
+  // Without Menu or Use the game cannot be played
+  return Buttons[index]!=Command::Back && Buttons[index]!=Command::Accept;
+  }
+
+void TouchInput::setLayout(std::string_view layout) {
+  // Six "x,y,size,hidden" entries separated by ';', positions in thousandths of the screen, size in percent
+  for(auto& pl:places)
+    pl = ButtonPlace();
+  for(size_t i=0; i<std::size(places) && !layout.empty(); ++i) {
+    const auto entry = layout.substr(0,layout.find(';'));
+    layout.remove_prefix(std::min(layout.size(),entry.size()+1));
+    int  v[4] = {-1,-1,100,0};
+    auto at   = entry.data();
+    for(auto& n:v) {
+      auto r = std::from_chars(at,entry.data()+entry.size(),n);
+      at = r.ptr<entry.data()+entry.size() ? r.ptr+1 : r.ptr;
+      }
+    auto& pl = places[i];
+    if(v[0]>=0 && v[1]>=0) {
+      pl.x = float(std::min(v[0],1000))/1000.f;
+      pl.y = float(std::min(v[1],1000))/1000.f;
+      }
+    pl.size   = std::clamp(v[2],MinSize,MaxSize);
+    pl.hidden = v[3]!=0 && canHide(i);
+    }
+  update();
+  }
+
+auto TouchInput::layoutString() const -> std::string {
+  std::string ret;
+  bool        custom = false;
+  for(auto& pl:places) {
+    const int x = pl.x<0.f ? -1 : int(std::lround(pl.x*1000.f));
+    const int y = pl.y<0.f ? -1 : int(std::lround(pl.y*1000.f));
+    ret += std::to_string(x)+","+std::to_string(y)+","+std::to_string(pl.size)+","+(pl.hidden ? "1" : "0")+";";
+    custom |= pl.x>=0.f || pl.size!=100 || pl.hidden;
+    }
+  return custom ? ret : std::string();
+  }
+
+void TouchInput::setLayoutEditing(bool enabled) {
+  if(layoutEditing==enabled)
+    return;
+  reset();
+  layoutEditing = enabled;
+  editPointer   = -1;
+  pinchPointer  = -1;
+  update();
+  }
+
+Rect TouchInput::editorButton(bool done) const {
+  const float u   = layoutUnit();
+  const int   bw  = int(180.f*u), bh = int(56.f*u), gap = int(16.f*u);
+  const int   top = margins().top+int(24.f*u);
+  return done ? Rect(w()/2+gap/2,top,bw,bh) : Rect(w()/2-gap/2-bw,top,bw,bh);
+  }
+
+void TouchInput::editDown(MouseEvent& e) {
+  if(editPointer>=0) {
+    if(pinchPointer>=0)
+      return;
+    // A second finger pinches the button under the first one, or the button between both fingers
+    pinchPointer = e.mouseID;
+    pinchLast    = e.pos();
+    editMoved    = true;
+    snapGuideX   = -1.f;
+    snapGuideY   = -1.f;
+    if(editButton<0) {
+      const PointF mid(float(editLast.x+pinchLast.x)*0.5f,float(editLast.y+pinchLast.y)*0.5f);
+      float        best = 160.f*layoutUnit();
+      for(size_t i=0;i<std::size(Buttons);++i) {
+        const auto  c = buttonShape(i).center;
+        const float d = std::hypot(c.x-mid.x,c.y-mid.y);
+        if(d<best) {
+          best       = d;
+          editButton = int(i);
+          }
+        }
+      }
+    const auto d = editLast-pinchLast;
+    pinchDistance = std::hypot(float(d.x),float(d.y));
+    pinchSize     = editButton>=0 ? places[editButton].size : 0;
+    update();
+    return;
+    }
+  editPointer   = e.mouseID;
+  // Done and Reset win over a button just below them, whose touch area reaches past its edge
+  const bool bar = editorButton(false).contains(e.pos()) || editorButton(true).contains(e.pos());
+  editButton    = bar ? -1 : buttonAt(e.pos());
+  editAnchor    = e.pos();
+  editLast      = e.pos();
+  editPressedAt = Application::tickCount();
+  editMoved     = false;
+  editHeld      = false;
+  }
+
+void TouchInput::editDrag(MouseEvent& e) {
+  if(e.mouseID==pinchPointer)
+    pinchLast = e.pos();
+  else if(e.mouseID==editPointer)
+    editLast = e.pos();
+  else
+    return;
+  if(pinchPointer>=0) {
+    editPinch();
+    return;
+    }
+  const auto travel = e.pos()-editAnchor;
+  editMoved |= std::hypot(float(travel.x),float(travel.y))>=tapSlop();
+  if(editButton<0 || !editMoved)
+    return;
+  const float sw = float(std::max(1,w())), sh = float(std::max(1,h()));
+  auto&       pl = places[editButton];
+  pl.x = -1.f;
+  const auto home = buttonShape(size_t(editButton)).center;
+  pl.x = float(e.x)/sw;
+  pl.y = float(e.y)/sh;
+  auto c = buttonShape(size_t(editButton)).center;
+
+  const float range = 20.f*layoutUnit();
+  snapGuideX = -1.f;
+  snapGuideY = -1.f;
+  if(std::hypot(c.x-home.x,c.y-home.y)<range) {
+    pl.x = -1.f;
+    update();
+    return;
+    }
+
+  // Snap to the screen edges and to the center lines of the other buttons
+  const auto  m = margins();
+  const float r = buttonShape(size_t(editButton)).radius;
+  float xs[std::size(Buttons)+2] = {float(m.left)+r,float(w()-m.right)-r};
+  float ys[std::size(Buttons)+2] = {float(m.top)+r,float(h()-m.bottom)-r};
+  size_t n = 2;
+  for(size_t i=0;i<std::size(Buttons);++i) {
+    if(int(i)==editButton)
+      continue;
+    const auto o = buttonShape(i).center;
+    xs[n] = o.x;
+    ys[n] = o.y;
+    ++n;
+    }
+  auto snap = [&](float& v, const float* lines, float& guide) {
+    float best = range;
+    for(size_t i=0;i<n;++i) {
+      if(std::abs(lines[i]-v)<best) {
+        best  = std::abs(lines[i]-v);
+        guide = lines[i];
+        }
+      }
+    if(guide>=0.f)
+      v = guide;
+    };
+  snap(c.x,xs,snapGuideX);
+  snap(c.y,ys,snapGuideY);
+
+  // Store the place as it is drawn, kept on the screen
+  pl.x = c.x/sw;
+  pl.y = c.y/sh;
+  c    = buttonShape(size_t(editButton)).center;
+  pl.x = c.x/sw;
+  pl.y = c.y/sh;
+  // The bar of Done and Reset can push the button off a snapped line
+  if(std::abs(c.x-snapGuideX)>0.5f)
+    snapGuideX = -1.f;
+  if(std::abs(c.y-snapGuideY)>0.5f)
+    snapGuideY = -1.f;
+  update();
+  }
+
+void TouchInput::editPinch() {
+  const auto d = editLast-pinchLast;
+  if(editButton<0 || pinchDistance<1.f)
+    return;
+  const float scale = std::hypot(float(d.x),float(d.y))/pinchDistance;
+  places[editButton].size = std::clamp(int(std::lround(float(pinchSize)*scale)),MinSize,MaxSize);
+  update();
+  }
+
+void TouchInput::editUp(MouseEvent& e) {
+  if(e.mouseID==pinchPointer) {
+    // The pinch ends the gesture, so the remaining finger does not move the button
+    pinchPointer = -1;
+    editPointer  = -1;
+    update();
+    return;
+    }
+  if(e.mouseID!=editPointer)
+    return;
+  editPointer = -1;
+  if(pinchPointer>=0) {
+    pinchPointer = -1;
+    update();
+    return;
+    }
+  snapGuideX  = -1.f;
+  snapGuideY  = -1.f;
+  if(!editMoved) {
+    if(editButton>=0) {
+      // A hold already switched the button in tick
+      if(!editHeld) {
+        auto&      pl   = places[editButton];
+        const auto next = std::upper_bound(std::begin(ButtonSizes),std::end(ButtonSizes),pl.size);
+        pl.size = next!=std::end(ButtonSizes) ? *next : ButtonSizes[0];
+        }
+      }
+    else if(editorButton(false).contains(e.pos())) {
+      for(auto& pl:places)
+        pl = ButtonPlace();
+      }
+    else if(editorButton(true).contains(e.pos())) {
+      if(onLayoutDone)
+        onLayoutDone(layoutString());
+      return;
+      }
+    }
+  update();
+  }
+
+void TouchInput::drawEditor(Painter& p) {
+  const float u     = layoutUnit();
+  const float scale = std::min(Gothic::interfaceScale(this),u);
+  auto&       font  = Resources::font(scale);
+  p.setBrush(Color(1.f,0.85f,0.4f,0.7f));
+  if(snapGuideX>=0.f)
+    p.drawRect(int(snapGuideX)-1,0,2,h());
+  if(snapGuideY>=0.f)
+    p.drawRect(0,int(snapGuideY)-1,w(),2);
+  for(bool done:{false,true}) {
+    const auto r = editorButton(done);
+    p.setBrush(Color(0.f,0.f,0.f,0.6f));
+    p.drawRect(r.x,r.y,r.w,r.h);
+    font.drawTextShadow(p,r.x,r.y+(r.h+font.pixelSize())/2,r.w,font.pixelSize(),UiText::tr(done ? "Done" : "Reset"),AlignHCenter);
+    }
+  const auto r = editorButton(false);
+  font.drawTextShadow(p,0,r.y+r.h+2*font.pixelSize(),w(),font.pixelSize(),
+                      UiText::tr("Drag to move, tap or pinch to resize, hold to show or hide"),AlignHCenter);
+  }
+
 void TouchInput::tick() {
   const auto now = Application::tickCount();
+  if(layoutEditing) {
+    // A hold shows or hides the button as soon as it is long enough, so the finger can be lifted then
+    if(editPointer>=0 && editButton>=0 && !editMoved && !editHeld && now-editPressedAt>=ItemHoldMs) {
+      editHeld = true;
+      if(canHide(size_t(editButton))) {
+        places[editButton].hidden = !places[editButton].hidden;
+        update();
+        }
+      }
+    return;
+    }
   if(tapCaptured) return;
   if(inventoryNavigation && uiActive && !analogMovement) {
     for(size_t i=0;i<4;++i) {
