@@ -570,12 +570,18 @@ float Npc::angleDir(float x, float z) {
   return a;
   }
 
+// B_KillNpc gives an old coin to the bodies that must stay in the world (the dead pirates Angus and Hank in the Addon cave)
+static bool hasBodyMarker(World& world, const Inventory& inv) {
+  const size_t coin = world.script().findSymbolIndex("ITMI_OLDCOIN");
+  return coin!=size_t(-1) && inv.itemCount(coin)>0;
+  }
+
 bool Npc::resetPositionToTA() {
   const bool g2       = owner.version().game==2;
   const bool isDragon = (g2 && guild()==GIL_DRAGON);
   const bool isDead   = this->isDead();
 
-  if(isDead && !invent.hasMissionItems() && !isDragon)
+  if(isDead && !invent.hasMissionItems() && !hasBodyMarker(owner,invent) && !isDragon)
     return false;
 
   invent.clearSlot(*this,"",currentInteract!=nullptr);
