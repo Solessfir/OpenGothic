@@ -113,7 +113,7 @@ class DialogMenu : public Tempest::Widget {
       int            y=-1;
       };
 
-    bool onStart(Npc& pl,Npc& other);
+    bool onStart(Npc& pl,Npc& other,bool important=false);
     void onEntry(const GameScript::DlgChoice& e);
     void onDoneText();
     void close();
@@ -145,6 +145,7 @@ class DialogMenu : public Tempest::Widget {
 
     std::vector<GameScript::DlgChoice>  choice;
     GameScript::DlgChoice               selected;
+    bool                                selectedStops = false;
     Npc*                                pl   =nullptr;
     Npc*                                other=nullptr;
     std::vector<Npc*>                   guests;      // the other speakers of a trialog

@@ -3448,6 +3448,7 @@ void GameScript::ai_stopprocessinfos(std::shared_ptr<zenkit::INpc> selfRef) {
   if(self) {
     self->aiPush(AiQueue::aiStopProcessInfo(aiOutOrderId));
     ++aiOutOrderId;
+    ++stopInfosCalls;
     }
   }
 
