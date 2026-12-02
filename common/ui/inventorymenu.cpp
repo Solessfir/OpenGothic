@@ -1111,6 +1111,8 @@ auto InventoryMenu::systemToggles(bool touch) -> std::vector<SystemToggle> {
   ret.push_back({"GAME","vibration","Vibration\nOn","Vibration\nOff"});
   ret.push_back({"GAME","autoLock","Auto lock\nOn","Auto lock\nOff"});
   ret.push_back({"GAME","damageNumbers","Damage numbers\nOn","Damage numbers\nOff"});
+  if(touch)
+    ret.push_back({nullptr,nullptr,"Edit HUD","Edit HUD"});
   return ret;
   }
 
@@ -1308,7 +1310,9 @@ void InventoryMenu::drawWheel(Painter& p,DrawPass pass) {
       }
     if(pass==DrawPass::Front && (utilityMenu || pageButton)) {
       const auto toggles=wheelKind==WheelKind::System ? systemToggles(wheelTouch) : std::vector<SystemToggle>();
-      const char* systemLabel=i<toggles.size() ? (Gothic::settingsGetI(toggles[i].section,toggles[i].key)!=0 ? toggles[i].on : toggles[i].off) : "";
+      const char* systemLabel="";
+      if(i<toggles.size())
+        systemLabel=toggles[i].section==nullptr || Gothic::settingsGetI(toggles[i].section,toggles[i].key)!=0 ? toggles[i].on : toggles[i].off;
       const auto label=wheelKind==WheelKind::System ? systemLabel :
                        (wheelKind==WheelKind::Character ? (i==0 ? "Stats" : "Journal") : (i==6 ? "<" : ">"));
       const bool twoLines=wheelKind==WheelKind::System && std::string_view(label).find('\n')!=std::string_view::npos;
