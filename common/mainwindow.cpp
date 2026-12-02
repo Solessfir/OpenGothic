@@ -14,6 +14,7 @@
 #include <Tempest/Log>
 #include <Tempest/Pixmap>
 
+#include "ui/damagenumbers.h"
 #include "ui/dialogmenu.h"
 #include "ui/menuroot.h"
 #include "ui/stacklayout.h"
@@ -312,8 +313,10 @@ void MainWindow::paintEvent(PaintEvent& event) {
         world->script().dmaFocus(*pl,focus);
       // CoM hides the status of the player in a camera of a cutscene (OCGAME__UPDATEPLAYERSTATUS_REPLACECHECKINGGLOBALCUTSCENE)
       const bool inCamera = world->script().dmaCutsceneStatusHidden();
-      if(!inCamera)
+      if(!inCamera) {
         paintFocus(p,focus,vp);
+        DamageNumbers::paint(p,vp,w(),h(),Gothic::interfaceScale(this));
+        }
 
       if(auto pl = Gothic::inst().player(); pl!=nullptr && !inCamera){
         if (!Gothic::inst().isDesktop()) {

@@ -15,6 +15,7 @@
 #include "world/objects/interactive.h"
 #include "world/objects/item.h"
 #include "world/world.h"
+#include "ui/damagenumbers.h"
 #include "utils/versioninfo.h"
 #include "utils/fileext.h"
 #include "utils/dbgpainter.h"
@@ -2398,6 +2399,7 @@ void Npc::takeDamage(Npc& other, const Bullet* b, const CollideMask bMask, int32
     currentOther = &other;
     const auto previous=attribute(ATR_HITPOINTS);
     changeHitpoints(-hitResult.value,dontKill);
+    DamageNumbers::onHit(*this,other,previous-attribute(ATR_HITPOINTS));
     if(other.isPlayer() && attribute(ATR_HITPOINTS)<previous)
       Feedback::gameplay(Feedback::Effect::Hit);
 
@@ -3916,13 +3918,15 @@ Item* Npc::takeItem(Item& item, bool animate) {
     return nullptr;
 
   auto state = bodyStateMasked();
-  if(state!=BS_STAND && state!=BS_SNEAK && state!=BS_SWIM && state!=BS_DIVE) {
+  // The hero takes items while walking or running, without stopping for the animation
+  const bool onTheMove = isPlayer() && (state==BS_WALK || state==BS_RUN || state==BS_SPRINT);
+  if(state!=BS_STAND && state!=BS_SNEAK && state!=BS_SWIM && state!=BS_DIVE && !onTheMove) {
     return nullptr;
     }
 
   const Animation::Sequence* sq = nullptr;
   // Optional for the hero: take items instantly, without bending down and waiting for the animation.
-  const bool instant = isPlayer() && Gothic::settingsGetI("GAME","skipPickupAnimation")!=0;
+  const bool instant = onTheMove || (isPlayer() && Gothic::settingsGetI("GAME","skipPickupAnimation")!=0);
   const bool waterPickup = isDive() && owner.script().dmaUnderwaterPickup();
   if(animate && !instant) {
     if(waterPickup) {
