@@ -47,6 +47,14 @@ class InventoryMenu : public Tempest::Widget {
       System
       };
 
+    struct SystemToggle {
+      const char* section;
+      const char* key;
+      const char* on;
+      const char* off;
+      };
+    static auto systemToggles(bool touch) -> std::vector<SystemToggle>;
+
     void  close();
     void  open(Npc& pl);
     void  trade(Npc& pl,Npc& tr);

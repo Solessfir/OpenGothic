@@ -1102,6 +1102,16 @@ void InventoryMenu::openQuickWheel(Npc& pl,size_t slot) {
   update();
   }
 
+// Settings that the game menus already offer (touch labels, Gothic 1 controls) stay out of the wheel
+auto InventoryMenu::systemToggles(bool touch) -> std::vector<SystemToggle> {
+  std::vector<SystemToggle> ret = {{"GAME","showFps","FPS: On","FPS: Off"}};
+  if(!touch)
+    ret.push_back({"DEBUG","gamepadControls","Gamepad controls\nOn","Gamepad controls\nOff"});
+  ret.push_back({"GAME","centerPlayerBars","HUD\nCentered","HUD\nClassic"});
+  ret.push_back({"GAME","vibration","Vibration\nOn","Vibration\nOff"});
+  return ret;
+  }
+
 size_t InventoryMenu::wheelPageSize() const {
   return wheelItems.size()>8 ? 6 : 8;
   }
@@ -1109,7 +1119,7 @@ size_t InventoryMenu::wheelPageSize() const {
 size_t InventoryMenu::wheelSectorCount() const {
   // Paged wheels keep their navigation arrows in the same two sectors.
   if(wheelPageSize()==6) return 8;
-  if(wheelKind==WheelKind::System) return 5;
+  if(wheelKind==WheelKind::System) return systemToggles(wheelTouch).size();
   if(wheelKind==WheelKind::Character) return 2;
   return std::min(wheelPageSize(),wheelItems.size()-std::min(wheelItems.size(),wheelPageId*wheelPageSize()));
   }
@@ -1295,17 +1305,11 @@ void InventoryMenu::drawWheel(Painter& p,DrawPass pass) {
       font.drawTextShadow(p,at.x-cell/2,at.y+cell/2,cell,line,count.c_str(),AlignRight);
       }
     if(pass==DrawPass::Front && (utilityMenu || pageButton)) {
-      const auto fpsLabel=Gothic::settingsGetI("GAME","showFps")!=0 ? "FPS: On" : "FPS: Off";
-      const auto debugLabel=wheelTouch ?
-          (Gothic::settingsGetI("GAME","touchLabels")!=0 ? "Touch labels\nOn" : "Touch labels\nOff") :
-          (Gothic::settingsGetI("DEBUG","gamepadControls")!=0 ? "Gamepad controls\nOn" : "Gamepad controls\nOff");
-      const auto hudLabel=Gothic::settingsGetI("GAME","centerPlayerBars")!=0 ? "HUD\nCentered" : "HUD\nClassic";
-      const auto combatLabel=Gothic::settingsGetI("GAME","useGothic1Controls")!=0 ? "Combat\nClassic" : "Combat\nModern";
-      const auto vibrationLabel=Gothic::settingsGetI("GAME","vibration")!=0 ? "Vibration\nOn" : "Vibration\nOff";
-      const char* systemLabels[]={fpsLabel,debugLabel,hudLabel,combatLabel,vibrationLabel};
-      const auto label=wheelKind==WheelKind::System ? systemLabels[i] :
+      const auto toggles=wheelKind==WheelKind::System ? systemToggles(wheelTouch) : std::vector<SystemToggle>();
+      const char* systemLabel=i<toggles.size() ? (Gothic::settingsGetI(toggles[i].section,toggles[i].key)!=0 ? toggles[i].on : toggles[i].off) : "";
+      const auto label=wheelKind==WheelKind::System ? systemLabel :
                        (wheelKind==WheelKind::Character ? (i==0 ? "Stats" : "Journal") : (i==6 ? "<" : ">"));
-      const bool twoLines=wheelKind==WheelKind::System && i!=0;
+      const bool twoLines=wheelKind==WheelKind::System && std::string_view(label).find('\n')!=std::string_view::npos;
       font.drawTextShadow(p,at.x-cell,at.y+(twoLines ? 0 : line/2),2*cell,twoLines ? 2*line : line,UiText::tr(label),AlignHCenter);
       }
     }

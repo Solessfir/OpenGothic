@@ -559,12 +559,10 @@ void GameMenu::initExtraOptions() {
      "How visible the touch buttons are. At zero they are hidden but still work."},
 #endif
     };
-#if !defined(__ANDROID__)
   // Gothic 2 has this choice in its own menu
   if(Gothic::inst().version().game==1)
     extra.push_back({"OPENGOTHIC_G1_CONTROLS", "Gothic 1 controls", "useGothic1Controls", "Off|On",
                      "Off: Gothic 2 combat controls, with mouse attacks and blocking."});
-#endif
   addRows("MENUITEM_GAME_BACK","MENUITEM_GAME_SUB_TITLES",extra);
 #if !defined(__ANDROID__)
   addRows("MENUITEM_GRA_BACK","MENUITEM_GRA_SKY_EFFECTS",{

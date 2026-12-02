@@ -648,11 +648,10 @@ void MainWindow::tickMouse(uint64_t dt) {
 
 
 void MainWindow::applySystemWheelSelection(size_t selected,bool touch) {
-  const char* settings[]={"showFps",touch ? "touchLabels" : "gamepadControls","centerPlayerBars","useGothic1Controls","vibration"};
-  if(selected>=std::size(settings)) return;
-  const auto section=selected==1 && !touch ? "DEBUG" : "GAME";
-  const auto setting=settings[selected];
-  Gothic::settingsSetI(section,setting,!Gothic::settingsGetI(section,setting));
+  const auto toggles=InventoryMenu::systemToggles(touch);
+  if(selected>=toggles.size()) return;
+  const auto& t=toggles[selected];
+  Gothic::settingsSetI(t.section,t.key,!Gothic::settingsGetI(t.section,t.key));
   Gothic::flushSettings();
   Feedback::play(Feedback::Effect::Confirm);
   }
