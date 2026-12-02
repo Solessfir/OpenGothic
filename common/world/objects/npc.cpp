@@ -4786,6 +4786,13 @@ bool Npc::isDead() const {
   return owner.script().isDead(*this);
   }
 
+bool Npc::isAtDeadPoint() const {
+  // A world without TOT has no dead point, only a stand-in
+  if(isPlayer() || isDead() || !owner.hasDeadPoint())
+    return false;
+  return qDistTo(owner.deadPoint().position())<300.f*300.f;
+  }
+
 bool Npc::isLie() const {
   return bodyStateMasked()==BS_LIE;
   }
@@ -4837,7 +4844,7 @@ void Npc::setPerceptionDisable(PercType t) {
   }
 
 void Npc::startDialog(Npc& pl) {
-  if(pl.isDown() || pl.isInAir() || isPlayer())
+  if(pl.isDown() || pl.isInAir() || isPlayer() || isAtDeadPoint())
     return;
   if(perceptionProcess(pl,nullptr,0,PERC_ASSESSTALK))
     setOther(&pl);

@@ -1212,6 +1212,10 @@ const WayPoint& World::deadPoint() const {
   return wmatrix->deadPoint();
   }
 
+bool World::hasDeadPoint() const {
+  return wmatrix->hasDeadPoint();
+  }
+
 void World::detectNpcNear(std::function<void (Npc &)> f) {
   wobj.detectNpcNear(f);
   }
