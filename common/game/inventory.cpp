@@ -13,6 +13,10 @@
 
 using namespace Tempest;
 
+static bool isWeapon(const Item& it) {
+  return (uint32_t(it.mainFlag()) & (ITM_CAT_NF | ITM_CAT_FF))!=0;
+  }
+
 static bool sameSlot(std::string_view a, std::string_view b) {
   if(a.size()!=b.size())
     return false;
@@ -31,6 +35,9 @@ const Item* Inventory::Iterator::operator ->() const {
   }
 
 bool Inventory::Iterator::isEquipped() const {
+  // Items on a searched body are taken, not put on or off
+  if(type==T_Ransack)
+    return false;
   auto& cur = *owner->items[at];
   if(!cur.isMulti())
     return subId<cur.equipCount();
@@ -86,7 +93,8 @@ void Inventory::Iterator::skipHidden() {
       ++at;
     }
   if(type==T_Ransack) {
-    while(at<it.size() && it[at]->isEquipped()) {
+    // Worn armor and rings stay on the body, but weapons on the belt or back can be taken
+    while(at<it.size() && it[at]->isEquipped() && !isWeapon(*it[at])) {
       ++at;
       }
     }
