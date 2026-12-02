@@ -2771,14 +2771,20 @@ std::shared_ptr<zenkit::INpc> GameScript::npc_getlookattarget(std::shared_ptr<ze
   return npc && npc->lookAtTarget() ? npc->lookAtTarget()->handlePtr() : nullptr;
   }
 
-int GameScript::npc_getdisttonpc(std::shared_ptr<zenkit::INpc> aRef, std::shared_ptr<zenkit::INpc> bRef) {
-  auto a = findNpc(aRef);
-  auto b = findNpc(bRef);
+int GameScript::npc_getdisttonpc(std::shared_ptr<zenkit::DaedalusInstance> aRef, std::shared_ptr<zenkit::DaedalusInstance> bRef) {
+  auto a = findNpcById(aRef);
+  auto b = findNpcById(bRef);
+  if(dma!=nullptr) {
+    a = dma->triaRedirect(a);
+    b = dma->triaRedirect(b);
+    }
 
-  if(a==nullptr || b==nullptr)
+  // Gothic 1 B_FetchWeapon passes the weapon lying on the ground: the original engine accepts any vob here
+  auto itm = (a!=nullptr && b==nullptr) ? findItemById(bRef) : nullptr;
+  if(a==nullptr || (b==nullptr && itm==nullptr))
     return std::numeric_limits<int32_t>::max();
 
-  float ret = std::sqrt(a->qDistTo(*b));
+  float ret = std::sqrt(b!=nullptr ? a->qDistTo(*b) : a->qDistTo(*itm));
   if(ret>float(std::numeric_limits<int32_t>::max()))
     return std::numeric_limits<int32_t>::max();
   return int(ret);
