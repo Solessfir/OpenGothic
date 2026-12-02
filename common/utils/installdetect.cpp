@@ -97,6 +97,10 @@ std::u16string InstallDetect::applicationSupportDirectory() {
   return path.u16string();
   }
 
+static bool isFolderName(std::string_view name) {
+  return !name.empty() && name.size()<=32 && name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")==std::string::npos;
+  }
+
 std::u16string InstallDetect::androidGame() {
   std::ifstream file(std::filesystem::path(applicationSupportDirectory())/"game.txt");
   std::string   name;
@@ -104,8 +108,22 @@ std::u16string InstallDetect::androidGame() {
   while(!name.empty() && std::isspace(uint8_t(name.back())))
     name.pop_back();
   // A plain folder name, never a path
-  if(name.empty() || name.size()>32 || name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")!=std::string::npos)
+  if(!isFolderName(name))
     return u"";
+  return std::u16string(name.begin(),name.end());
+  }
+
+std::u16string InstallDetect::androidUser() {
+  std::ifstream file(std::filesystem::path(applicationSupportDirectory())/"game.txt");
+  std::string   name;
+  for(int i=0; i<3; ++i)
+    if(!std::getline(file,name))
+      return androidGame();
+  while(!name.empty() && std::isspace(uint8_t(name.back())))
+    name.pop_back();
+  // Gothic II without the addon shares the game folder with Night of the Raven, but not the saves
+  if(!isFolderName(name))
+    return androidGame();
   return std::u16string(name.begin(),name.end());
   }
 
@@ -145,7 +163,7 @@ std::u16string InstallDetect::userDirectory() {
   auto dir = applicationSupportDirectory();
 #if defined(__ANDROID__)
   // Launcher games keep their saves and settings outside of the game data, so reinstalling a game keeps them
-  auto game = androidGame();
+  auto game = androidUser();
   if(!game.empty() && !dir.empty()) {
     auto user = std::filesystem::path(dir)/"User"/std::filesystem::path(game);
     std::error_code ec;

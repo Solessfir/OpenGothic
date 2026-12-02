@@ -62,8 +62,19 @@ final class Library {
         return new File(root, game.folder + ".download");
     }
 
+    /** Gothic II plays without the addon when the player chose it and Steam's Classic mod is in the game folder. */
+    static boolean classic(File root, Game game) {
+        return "Gothic2".equals(game.folder) && App.prefs().getBoolean("g2_classic", false)
+                && root != null && !GameFiles.classicMods(new File(root, game.folder)).isEmpty();
+    }
+
+    /** Saves and settings; Gothic II without the addon keeps its own, as its saves do not load in Night of the Raven. */
+    static String userFolder(File root, Game game) {
+        return classic(root, game) ? "Gothic2Classic" : game.folder;
+    }
+
     static File user(File root, Game game) {
-        return new File(new File(root, "User"), game.folder);
+        return new File(new File(root, "User"), userFolder(root, game));
     }
 
     /** Steam's language names, shown in the language itself. */

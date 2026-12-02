@@ -133,7 +133,9 @@ def game_files(root):
             # Keep the existing import path for both games so older packages and installations remain valid.
             result.append((f"Gothic2/{name}/{relative}", path))
     system = child_ci(root, "System")
-    for name in ("GothicGame.ini", "TheChroniclesOfMyrtana.ini"):
+    # Steam's Gothic II runs its Classic mod, the game without the addon, by System/g2_classic.ini
+    classic = [p.name for p in system.iterdir() if p.name.casefold().startswith("g2_classic") and p.name.casefold().endswith(".ini")] if system and system.is_dir() else []
+    for name in ("GothicGame.ini", "TheChroniclesOfMyrtana.ini", *classic):
         config = child_ci(system, name) if system else None
         if config and config.is_file():
             if config.is_symlink() or not config.resolve().is_relative_to(root):

@@ -16,6 +16,10 @@ public final class App extends Application {
         context = this;
     }
 
+    static android.content.SharedPreferences prefs() {
+        return context.getSharedPreferences("launcher", MODE_PRIVATE);
+    }
+
     static String text(int id, Object... args) {
         return context.getString(id, args);
     }

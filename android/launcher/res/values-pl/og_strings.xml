@@ -201,6 +201,9 @@
     <string name="og_voices">Dubbing</string>
     <string name="og_language">Język</string>
     <string name="og_language_auto">Automatycznie</string>
+    <string name="og_edition">Wersja gry</string>
+    <string name="og_edition_notr">Noc Kruka</string>
+    <string name="og_edition_classic">Gothic II bez dodatku</string>
     <string name="og_voice_in_use">używane</string>
     <string name="og_voice_downloaded">pobrane</string>
     <string name="og_voice_not_downloaded">nie pobrane</string>
