@@ -201,6 +201,9 @@
     <string name="og_voices">Sprachausgabe</string>
     <string name="og_language">Sprache</string>
     <string name="og_language_auto">Automatisch</string>
+    <string name="og_edition">Spielversion</string>
+    <string name="og_edition_notr">Die Nacht des Raben</string>
+    <string name="og_edition_classic">Gothic II ohne Addon</string>
     <string name="og_voice_in_use">aktiv</string>
     <string name="og_voice_downloaded">heruntergeladen</string>
     <string name="og_voice_not_downloaded">nicht heruntergeladen</string>

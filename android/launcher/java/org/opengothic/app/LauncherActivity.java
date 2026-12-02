@@ -481,7 +481,7 @@ public final class LauncherActivity extends AppCompatActivity {
             showProgress(Importer.percent / 100.f);
             actions(0, null, 0, null, 0, null);
         } else if (Library.installed(root, game)) {
-            setText(status, getString(R.string.og_installed));
+            setText(status, Library.classic(root, game) ? getString(R.string.og_installed) + " · " + getString(R.string.og_edition_classic) : getString(R.string.og_installed));
             moreVisible = true;
             actions(R.string.og_play, this::play, 0, null, 0, null);
         } else if (d != null && d.active()) {
@@ -611,8 +611,17 @@ public final class LauncherActivity extends AppCompatActivity {
             message(e.getMessage());
             return;
         }
+        String args = launchArgs;
+        if (Library.classic(root, game())) {
+            try {
+                args = ("-game:" + GameFiles.classicIni(new File(root, game().folder)) + " " + args).trim();
+            } catch (IOException e) {
+                message(e.getMessage());
+                return;
+            }
+        }
         try (FileOutputStream out = new FileOutputStream(new File(root, "game.txt"))) {
-            out.write((game().folder + "\n" + launchArgs + "\n").getBytes(StandardCharsets.UTF_8));
+            out.write((game().folder + "\n" + args + "\n" + Library.userFolder(root, game()) + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             message(e.getMessage());
             return;
@@ -713,7 +722,7 @@ public final class LauncherActivity extends AppCompatActivity {
         pending = game();
         String date = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
-                .putExtra(Intent.EXTRA_TITLE, "OpenGothic " + pending.name + " saves " + date + ".zip");
+                .putExtra(Intent.EXTRA_TITLE, "OpenGothic " + (Library.classic(root, pending) ? "Gothic II Classic" : pending.name) + " saves " + date + ".zip");
         startActivityForResult(intent, BACKUP);
     }
 
@@ -728,7 +737,8 @@ public final class LauncherActivity extends AppCompatActivity {
         new Thread(() -> {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                 if (out == null) throw new IOException(getString(R.string.og_err_write_backup));
-                int count = Backups.write(Library.user(root, game), game.folder, out);
+                // Tagged with the saves folder, so a Classic backup is not restored into Night of the Raven
+                int count = Backups.write(Library.user(root, game), Library.userFolder(root, game), out);
                 handler.post(() -> Toast.makeText(this, getString(R.string.og_backup_done, count), Toast.LENGTH_LONG).show());
             } catch (IOException | RuntimeException e) {
                 try {
@@ -768,9 +778,14 @@ public final class LauncherActivity extends AppCompatActivity {
                 .show();
     }
 
+    /** The game the saves belong to; Gothic II without the addon keeps its own saves. */
+    private String savesTitle(File root, Library.Game game) {
+        return Library.classic(root, game) ? getString(R.string.og_edition_classic) : game.title;
+    }
+
     private void confirmRestore(final Library.Game game, final Uri uri) {
         new FocusDialog(this)
-                .setTitle(getString(R.string.og_restore_title, game.title))
+                .setTitle(getString(R.string.og_restore_title, savesTitle(Library.root(this), game)))
                 .setMessage(R.string.og_restore_body)
                 .setPositiveButton(R.string.og_restore_button, (dialog, which) -> {
                     final File root = Library.root(this);
@@ -778,11 +793,12 @@ public final class LauncherActivity extends AppCompatActivity {
                     new Thread(() -> {
                         try (InputStream in = getContentResolver().openInputStream(uri)) {
                             if (in == null) throw new IOException(getString(R.string.og_err_open_backup));
-                            int count = Backups.restore(in, Library.user(root, game), game.folder);
+                            int count = Backups.restore(in, Library.user(root, game), Library.userFolder(root, game));
                             handler.post(() -> Toast.makeText(this, getString(R.string.og_restore_done, count), Toast.LENGTH_LONG).show());
                         } catch (Backups.OtherGame e) {
                             Library.Game owner = Library.byFolder(e.folder);
-                            handler.post(() -> message(getString(R.string.og_backup_other_game, owner != null ? owner.title : e.folder, game.title)));
+                            String from = "Gothic2Classic".equals(e.folder) ? getString(R.string.og_edition_classic) : owner != null ? owner.title : e.folder;
+                            handler.post(() -> message(getString(R.string.og_backup_other_game, from, savesTitle(root, game))));
                         } catch (IOException | RuntimeException e) {
                             handler.post(() -> message(e.getMessage()));
                         }
@@ -968,6 +984,8 @@ public final class LauncherActivity extends AppCompatActivity {
             addMenuRow(group, popup, R.drawable.og_ic_controls, R.string.og_pad_title, R.color.og_muted, R.color.og_text, () -> ControllerSetup.show(this, root, game(), lastPad));
         if (Library.installed(root, game()) && "Archolos".equals(game().folder) && !voiceChoices().isEmpty())
             addMenuRow(group, popup, R.drawable.og_ic_voice, R.string.og_voices, R.color.og_muted, R.color.og_text, this::showVoices);
+        if (Library.installed(root, game()) && "Gothic2".equals(game().folder) && !GameFiles.classicMods(new File(root, game().folder)).isEmpty())
+            addMenuRow(group, popup, R.drawable.og_ic_edition, R.string.og_edition, R.color.og_muted, R.color.og_text, this::showEdition);
         group = menuGroup(groups);
         addMenuRow(group, popup, R.drawable.og_ic_backup, R.string.og_backup, R.color.og_muted, R.color.og_text, this::backup);
         addMenuRow(group, popup, R.drawable.og_ic_restore, R.string.og_restore, R.color.og_muted, R.color.og_text, this::restore);
@@ -1552,6 +1570,28 @@ public final class LauncherActivity extends AppCompatActivity {
                     d.dismiss();
                     prefs.edit().putString("launcher_language", codes[which]).apply();
                     applyGameLanguage();
+                })
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
+    /** Night of the Raven, or Steam's Classic mod: Gothic II without the addon, with its own saves and settings. */
+    private void showEdition() {
+        final File root = Library.root(this);
+        if (root == null) return;
+        final Library.Game game = game();
+        final boolean classic = Library.classic(root, game);
+        final String[] rows = {getString(R.string.og_edition_notr), getString(R.string.og_edition_classic)};
+        new FocusDialog(this)
+                .setTitle(R.string.og_edition)
+                .setSingleChoiceItems(rows, classic ? 1 : 0, (d, which) -> {
+                    d.dismiss();
+                    if ((which == 1) == classic) return;
+                    File from = Library.user(root, game);
+                    prefs.edit().putBoolean("g2_classic", which == 1).apply();
+                    // The first start of the other version keeps the graphics and the controls
+                    GameFiles.copyMissing(from, Library.user(root, game), "Gothic.ini", "Gamepad.ini");
+                    render();
                 })
                 .setNegativeButton(R.string.og_cancel, null)
                 .show();

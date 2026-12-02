@@ -41,6 +41,7 @@ public class GameFilesTest {
         file(game.resolve("System/GothicGame.ini"), new byte[] {1});
         file(game.resolve("System/Gothic.exe"), new byte[] {1});
         file(game.resolve("System/Gothic.ini"), new byte[] {1});
+        file(game.resolve("System/g2_classic.ini"), new byte[] {1});
         file(game.resolve("Saves/savegame1/SAVEDAT.SAV"), new byte[] {1});
         file(game.resolve("manual.pdf"), new byte[] {1});
 
@@ -50,6 +51,7 @@ public class GameFilesTest {
         check(Files.exists(game.resolve("DATA/Worlds.vdf")), "Data stays");
         check(Files.exists(game.resolve("_work/Data/Scripts/_compiled/GOTHIC.DAT")), "Scripts stay");
         check(Files.exists(game.resolve("System/GothicGame.ini")), "The game ini stays");
+        check(Files.exists(game.resolve("System/g2_classic.ini")), "The Classic ini stays");
         check(!Files.exists(game.resolve("_work/tools/plugin.dll")), "Windows libraries go");
         check(!Files.exists(game.resolve("System/Gothic.exe")), "Executables go");
         check(!Files.exists(game.resolve("System/Gothic.ini")), "Desktop settings go");
@@ -62,6 +64,16 @@ public class GameFilesTest {
         check("Gothic2".equals(GameFiles.detect(notr.toFile())), "The addon world is Gothic II");
         file(notr.resolve("system/TheChroniclesOfMyrtana.ini"), new byte[] {1});
         check("Archolos".equals(GameFiles.detect(notr.toFile())), "The Archolos ini wins over the worlds");
+
+        file(notr.resolve("Data/ModVDF/g2_classic.mod"), new byte[] {1});
+        file(notr.resolve("Data/ModVDF/g2_classic_en.mod"), new byte[] {1});
+        check(GameFiles.classicMods(notr.toFile()).equals(java.util.Arrays.asList("g2_classic.mod", "g2_classic_en.mod")), "Both Classic archives are found");
+        check(GameFiles.CLASSIC_INI.equals(GameFiles.classicIni(notr.toFile())), "A missing Classic ini is written");
+        String written = new String(Files.readAllBytes(notr.resolve("system/g2_classic.ini")), java.nio.charset.StandardCharsets.ISO_8859_1);
+        check(written.contains("VDF=g2_classic.mod g2_classic_en.mod"), "The written ini lists the archives");
+        file(notr.resolve("system/g2_classic.ini"), new byte[] {'s'});
+        GameFiles.classicIni(notr.toFile());
+        check(Files.readAllBytes(notr.resolve("system/g2_classic.ini")).length == 1, "Steam's Classic ini is kept");
 
         Path empty = root.resolve("empty");
         Files.createDirectories(empty.resolve("Data"));

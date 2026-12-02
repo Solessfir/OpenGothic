@@ -201,6 +201,9 @@
     <string name="og_voices">Doblaje</string>
     <string name="og_language">Idioma</string>
     <string name="og_language_auto">Automático</string>
+    <string name="og_edition">Versión del juego</string>
+    <string name="og_edition_notr">La Noche del Cuervo</string>
+    <string name="og_edition_classic">Gothic II sin la expansión</string>
     <string name="og_voice_in_use">en uso</string>
     <string name="og_voice_downloaded">descargado</string>
     <string name="og_voice_not_downloaded">sin descargar</string>

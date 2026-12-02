@@ -26,6 +26,8 @@ class InstallDetect final {
     static std::u16string androidGame();
     // Command-line options the launcher passes on the second line of game.txt
     static std::vector<std::string> androidArgs();
+    // Folder for saves and settings from the third line of game.txt; the game folder when absent
+    static std::u16string androidUser();
 #endif
 
   private:
