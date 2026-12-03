@@ -555,6 +555,8 @@ TouchInput::ButtonShape TouchInput::buttonShape(size_t index) const {
     case Command::Bow:       ret = {PointF(right-52.f*u,top+266.f*u),36.f*u}; break;
     case Command::QuickSave: ret = {PointF(left+52.f*u,top+156.f*u),28.f*u};  break;
     case Command::QuickLoad: ret = {PointF(left+52.f*u,top+256.f*u),28.f*u};  break;
+    case Command::HealthPotion: ret = {PointF(left+60.f*u,top+356.f*u),36.f*u}; break;
+    case Command::ManaPotion:   ret = {PointF(left+60.f*u,top+486.f*u),36.f*u}; break;
     default:                 ret = {attack,78.f*u};                           break;
     }
 
@@ -616,11 +618,13 @@ bool TouchInput::blockVisible() const {
   }
 
 void TouchInput::drawControls(Painter& p) {
-  enum Image : uint8_t { Attack, Use, Block, Jump, Draw, Sheathe, Menu, Inventory, Pressed, PressedSquare, Transform, TurnBack, Bow, QuickSave, QuickLoad };
+  enum Image : uint8_t { Attack, Use, Block, Jump, Draw, Sheathe, Menu, Inventory, Pressed, PressedSquare, Transform, TurnBack, Bow, QuickSave, QuickLoad,
+                         HealthPotion, ManaPotion };
   if(textures.empty()) {
     for(auto name:{"touch_attack.png","touch_use.png","touch_block.png","touch_jump.png","touch_draw.png","touch_sheathe.png",
                    "touch_menu.png","touch_inventory.png","touch_pressed.png","touch_pressed_square.png",
-                   "touch_transform.png","touch_turnback.png","touch_bow.png","touch_quicksave.png","touch_quickload.png"})
+                   "touch_transform.png","touch_turnback.png","touch_bow.png","touch_quicksave.png","touch_quickload.png",
+                   "touch_health.png","touch_mana.png"})
       textures.push_back(Resources::loadTexturePm(TouchAsset::pixmap(name)));
     }
   // Nothing over game menus, videos and loading screens; dialogue and documents keep Back and Accept
@@ -714,6 +718,14 @@ void TouchInput::drawControls(Painter& p) {
         image(QuickLoad,b.center,d*256.f/220.f);
         below(b.center,b.radius,"Quickload","");
         break;
+      case Command::HealthPotion:
+        image(HealthPotion,b.center,d/0.97f);
+        below(b.center,b.radius,"Health","");
+        break;
+      case Command::ManaPotion:
+        image(ManaPotion,b.center,d/0.97f);
+        below(b.center,b.radius,"Mana","");
+        break;
       default:
         if(armed && !uiActive && transformSpell) {
           image(Transform,b.center,d/0.97f);
@@ -739,7 +751,8 @@ bool TouchInput::canHide(size_t index) const {
 
 bool TouchInput::hiddenByDefault(size_t index) {
   // Extra buttons the player turns on in the HUD editor
-  return Buttons[index]==Command::QuickSave || Buttons[index]==Command::QuickLoad || Buttons[index]==Command::Bow;
+  const auto c = Buttons[index];
+  return c==Command::QuickSave || c==Command::QuickLoad || c==Command::Bow || c==Command::HealthPotion || c==Command::ManaPotion;
   }
 
 void TouchInput::resetPlaces() {
