@@ -763,11 +763,11 @@ void TouchInput::resetPlaces() {
   }
 
 void TouchInput::setLayout(std::string_view layout) {
-  // "x,y,size,hidden" entries separated by ';', positions in thousandths of the screen, size in percent.
+  // "x,y,size,hidden" entries separated by '|' (the ini parser cuts values at ';'), positions in thousandths of the screen, size in percent.
   // Buttons added later than the saved layout keep their defaults.
   resetPlaces();
   for(size_t i=0; i<std::size(places) && !layout.empty(); ++i) {
-    const auto entry = layout.substr(0,layout.find(';'));
+    const auto entry = layout.substr(0,layout.find('|'));
     layout.remove_prefix(std::min(layout.size(),entry.size()+1));
     int  v[4] = {-1,-1,100,hiddenByDefault(i) ? 1 : 0};
     auto at   = entry.data();
@@ -793,7 +793,7 @@ auto TouchInput::layoutString() const -> std::string {
     const auto& pl = places[i];
     const int   x  = pl.x<0.f ? -1 : int(std::lround(pl.x*1000.f));
     const int   y  = pl.y<0.f ? -1 : int(std::lround(pl.y*1000.f));
-    ret += std::to_string(x)+","+std::to_string(y)+","+std::to_string(pl.size)+","+(pl.hidden ? "1" : "0")+";";
+    ret += std::to_string(x)+","+std::to_string(y)+","+std::to_string(pl.size)+","+(pl.hidden ? "1" : "0")+"|";
     custom |= pl.x>=0.f || pl.size!=100 || pl.hidden!=hiddenByDefault(i);
     }
   return custom ? ret : std::string();
