@@ -814,6 +814,15 @@ void MainWindow::onTouchCommand(TouchInput::Command command, bool pressed) {
     else gothic.world()->script().playerHotLamePotion(*pl);
     return;
     }
+  if(command==TouchInput::Command::Bow) {
+    // The bow key draws the bow or crossbow, or puts it away when it is drawn
+    auto pl=Gothic::inst().player();
+    if(!pressed)
+      player.onKeyReleased(KeyCodec::WeaponBow,KeyCodec::Mapping::Secondary);
+    else if(!uiActive && !Gothic::inst().isPause() && pl!=nullptr && !pl->isDown())
+      player.onKeyPressed(KeyCodec::WeaponBow,Event::K_NoKey,KeyCodec::Mapping::Secondary);
+    return;
+    }
   if(command==TouchInput::Command::Block) {
     if(!pressed)
       player.controllerCombat(1,false);
@@ -903,6 +912,7 @@ void MainWindow::onTouchCommand(TouchInput::Command command, bool pressed) {
     case TouchInput::Command::Console:
     case TouchInput::Command::HealthPotion:
     case TouchInput::Command::ManaPotion:
+    case TouchInput::Command::Bow:
     case TouchInput::Command::Block:
     case TouchInput::Command::TapAccept: return;
     }

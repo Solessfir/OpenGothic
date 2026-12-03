@@ -39,6 +39,7 @@ class TouchInput : public Tempest::Widget {
       Console,
       HealthPotion,
       ManaPotion,
+      Bow,
       };
 
     using CommandHandler = std::function<void(Command,bool)>;
@@ -146,7 +147,8 @@ class TouchInput : public Tempest::Widget {
     void drawControls(Tempest::Painter& p);
     void drawDebug(Tempest::Painter& p);
 
-    static constexpr Command Buttons[] = {Command::Back,Command::Inventory,Command::Jump,Command::Weapon,Command::Accept,Command::Block};
+    static constexpr Command Buttons[] = {Command::Back,Command::Inventory,Command::Jump,Command::Weapon,Command::Accept,Command::Block,
+                                          Command::QuickSave,Command::QuickLoad,Command::Bow};
     static constexpr int     ButtonSizes[] = {70,85,100,120,140}; // percent, cycled by a tap
     static constexpr int     MinSize = 60;
     static constexpr int     MaxSize = 160;
@@ -159,6 +161,8 @@ class TouchInput : public Tempest::Widget {
       };
 
     bool          canHide(size_t index) const;
+    static bool   hiddenByDefault(size_t index);
+    void          resetPlaces();
     auto          layoutString() const -> std::string;
     Tempest::Rect editorButton(bool done) const;
     void          editDown(Tempest::MouseEvent& e);
