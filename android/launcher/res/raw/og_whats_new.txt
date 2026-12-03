@@ -1,3 +1,16 @@
+0.8.0
+- Edit HUD: hold Menu and pick Edit HUD to move, resize, hide or show the touch buttons
+- Optional touch buttons for quicksave, quickload, the bow and health and mana potions: show them in Edit HUD
+- Auto lock in the Menu wheel: drawing a weapon locks onto the nearest enemy, and onto the next one when it falls
+- Optional damage numbers over the characters you hit, in the Menu wheel
+- Pick up items while walking or running, without stopping
+- Play Gothic II without the addon: ⋯ › Game version picks the Classic version that comes with Steam's Gothic II
+- Choose the launcher language in its header
+- Gameplay fixes: Gothic II melee damage against several damage types, important dialogue lines no longer skipped, weapons and monster runes can be taken from bodies, items stuck in the ground can be picked up, Fear makes enemies flee, NPCs no longer stand on furniture
+- The previous music track stops when the music changes
+- Fixed missing roofs and walls on Adreno 740 and improved performance on Mali
+- Steam sign-in waits for the code to be approved
+
 0.7.14
 - More accurate frame pacing with the Android frame rate limit
 - Improved performance and stability on Adreno phones
