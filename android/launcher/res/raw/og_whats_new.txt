@@ -1,3 +1,6 @@
+0.8.1
+- Touch button layouts from Edit HUD are kept after restarting the game
+
 0.8.0
 - Edit HUD: hold Menu and pick Edit HUD to move, resize, hide or show the touch buttons
 - Optional touch buttons for quicksave, quickload, the bow and health and mana potions: show them in Edit HUD
