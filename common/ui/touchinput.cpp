@@ -20,6 +20,7 @@ using namespace Tempest;
 
 TouchInput::TouchInput(CommandHandler command, WheelHandler wheel, AdjustmentHandler adjust)
   :command(std::move(command)),wheel(std::move(wheel)),adjustment(std::move(adjust)) {
+  resetPlaces();
   }
 
 void TouchInput::setMenuAdjustment(bool enabled) {
@@ -534,6 +535,7 @@ TouchInput::ButtonShape TouchInput::buttonShape(size_t index) const {
   // Laid out on a 1280x720 reference screen: Attack in the bottom-right corner, three actions on an arc around it
   // within the thumb's reach, and the two buttons with hold wheels in the top-right corner.
   const auto  m      = margins();
+  const float left   = float(m.left);
   const float right  = float(w()-m.right);
   const float top    = float(m.top);
   const float bottom = float(h()-m.bottom);
@@ -550,6 +552,9 @@ TouchInput::ButtonShape TouchInput::buttonShape(size_t index) const {
     case Command::Block:     ret = {arc(180.f),42.f*u};                       break;
     case Command::Jump:      ret = {arc(140.f),42.f*u};                       break;
     case Command::Weapon:    ret = {arc(100.f),42.f*u};                       break;
+    case Command::Bow:       ret = {PointF(right-52.f*u,top+266.f*u),36.f*u}; break;
+    case Command::QuickSave: ret = {PointF(left+52.f*u,top+156.f*u),28.f*u};  break;
+    case Command::QuickLoad: ret = {PointF(left+52.f*u,top+256.f*u),28.f*u};  break;
     default:                 ret = {attack,78.f*u};                           break;
     }
 
@@ -577,7 +582,7 @@ bool TouchInput::buttonShown(size_t index) const {
   if(uiActive)
     return !inventoryNavigation && (c==Command::Back || c==Command::Accept);
   // Jump and Draw do nothing in the water, so their space turns the camera instead
-  if(swimming && (c==Command::Jump || c==Command::Weapon))
+  if(swimming && (c==Command::Jump || c==Command::Weapon || c==Command::Bow))
     return false;
   return c!=Command::Block || blockVisible();
   }
@@ -611,11 +616,11 @@ bool TouchInput::blockVisible() const {
   }
 
 void TouchInput::drawControls(Painter& p) {
-  enum Image : uint8_t { Attack, Use, Block, Jump, Draw, Sheathe, Menu, Inventory, Pressed, PressedSquare, Transform, TurnBack };
+  enum Image : uint8_t { Attack, Use, Block, Jump, Draw, Sheathe, Menu, Inventory, Pressed, PressedSquare, Transform, TurnBack, Bow, QuickSave, QuickLoad };
   if(textures.empty()) {
     for(auto name:{"touch_attack.png","touch_use.png","touch_block.png","touch_jump.png","touch_draw.png","touch_sheathe.png",
                    "touch_menu.png","touch_inventory.png","touch_pressed.png","touch_pressed_square.png",
-                   "touch_transform.png","touch_turnback.png"})
+                   "touch_transform.png","touch_turnback.png","touch_bow.png","touch_quicksave.png","touch_quickload.png"})
       textures.push_back(Resources::loadTexturePm(TouchAsset::pixmap(name)));
     }
   // Nothing over game menus, videos and loading screens; dialogue and documents keep Back and Accept
@@ -697,6 +702,18 @@ void TouchInput::drawControls(Painter& p) {
         image(Block,b.center,d/0.97f);
         below(b.center,b.radius,"Block","");
         break;
+      case Command::Bow:
+        image(Bow,b.center,d/0.97f);
+        below(b.center,b.radius,"Bow","");
+        break;
+      case Command::QuickSave:
+        image(QuickSave,b.center,d*256.f/220.f);
+        below(b.center,b.radius,"Quicksave","");
+        break;
+      case Command::QuickLoad:
+        image(QuickLoad,b.center,d*256.f/220.f);
+        below(b.center,b.radius,"Quickload","");
+        break;
       default:
         if(armed && !uiActive && transformSpell) {
           image(Transform,b.center,d/0.97f);
@@ -708,7 +725,7 @@ void TouchInput::drawControls(Painter& p) {
         break;
       }
     const bool pressed = c==Command::Block ? blockPointer>=0 : buttonPressed(c);
-    const bool square  = c==Command::Back || c==Command::Inventory;
+    const bool square  = c==Command::Back || c==Command::Inventory || c==Command::QuickSave || c==Command::QuickLoad;
     if(pressed)
       image(square ? PressedSquare : Pressed,b.center,square ? d*256.f/220.f : d);
     }
@@ -720,14 +737,26 @@ bool TouchInput::canHide(size_t index) const {
   return Buttons[index]!=Command::Back && Buttons[index]!=Command::Accept;
   }
 
+bool TouchInput::hiddenByDefault(size_t index) {
+  // Extra buttons the player turns on in the HUD editor
+  return Buttons[index]==Command::QuickSave || Buttons[index]==Command::QuickLoad || Buttons[index]==Command::Bow;
+  }
+
+void TouchInput::resetPlaces() {
+  for(size_t i=0;i<std::size(places);++i) {
+    places[i]        = ButtonPlace();
+    places[i].hidden = hiddenByDefault(i);
+    }
+  }
+
 void TouchInput::setLayout(std::string_view layout) {
-  // Six "x,y,size,hidden" entries separated by ';', positions in thousandths of the screen, size in percent
-  for(auto& pl:places)
-    pl = ButtonPlace();
+  // "x,y,size,hidden" entries separated by ';', positions in thousandths of the screen, size in percent.
+  // Buttons added later than the saved layout keep their defaults.
+  resetPlaces();
   for(size_t i=0; i<std::size(places) && !layout.empty(); ++i) {
     const auto entry = layout.substr(0,layout.find(';'));
     layout.remove_prefix(std::min(layout.size(),entry.size()+1));
-    int  v[4] = {-1,-1,100,0};
+    int  v[4] = {-1,-1,100,hiddenByDefault(i) ? 1 : 0};
     auto at   = entry.data();
     for(auto& n:v) {
       auto r = std::from_chars(at,entry.data()+entry.size(),n);
@@ -747,11 +776,12 @@ void TouchInput::setLayout(std::string_view layout) {
 auto TouchInput::layoutString() const -> std::string {
   std::string ret;
   bool        custom = false;
-  for(auto& pl:places) {
-    const int x = pl.x<0.f ? -1 : int(std::lround(pl.x*1000.f));
-    const int y = pl.y<0.f ? -1 : int(std::lround(pl.y*1000.f));
+  for(size_t i=0;i<std::size(places);++i) {
+    const auto& pl = places[i];
+    const int   x  = pl.x<0.f ? -1 : int(std::lround(pl.x*1000.f));
+    const int   y  = pl.y<0.f ? -1 : int(std::lround(pl.y*1000.f));
     ret += std::to_string(x)+","+std::to_string(y)+","+std::to_string(pl.size)+","+(pl.hidden ? "1" : "0")+";";
-    custom |= pl.x>=0.f || pl.size!=100 || pl.hidden;
+    custom |= pl.x>=0.f || pl.size!=100 || pl.hidden!=hiddenByDefault(i);
     }
   return custom ? ret : std::string();
   }
@@ -923,8 +953,7 @@ void TouchInput::editUp(MouseEvent& e) {
         }
       }
     else if(editorButton(false).contains(e.pos())) {
-      for(auto& pl:places)
-        pl = ButtonPlace();
+      resetPlaces();
       }
     else if(editorButton(true).contains(e.pos())) {
       if(onLayoutDone)
