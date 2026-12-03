@@ -3,8 +3,8 @@
 The same layout, movement, camera and radial menus apply to Gothic 1 and Gothic II.
 Both games support modern combat (the Android default) and optional classic combat below.
 
-The buttons are drawn during play with icons and labels. **Options › Game Settings › Touch UI** switches between None, Icons and Icons and text, as does holding **Menu**, dragging lower-right and releasing; hidden buttons keep working.
-`Gothic.ini` `[GAME] touchButtons` is `0`, `1` or `2` (the default), and `[DEBUG] touchControls=1` adds a debug overlay with the touch areas and active touches.
+The buttons are drawn during play with icons and labels. **Options › Game Settings › Touch labels** shows or hides the names and hints, and **Touch opacity** sets how visible the buttons are; at zero they are hidden but keep working.
+`Gothic.ini` `[GAME] touchLabels` and `touchOpacity` hold these, and `[DEBUG] touchControls=1` adds a debug overlay with the touch areas and active touches.
 See [editing settings](CONFIGURATION.md#editing-settings).
 
 Touch remains available with a gamepad connected. Touch the screen to take over; press a gamepad button or tilt a centered stick to switch back. Switching cancels the previous input's held actions and any open wheel, but keeps target lock. Controls overlays and vibration follow the active input.
@@ -20,6 +20,7 @@ An already-held stick or button cannot take control back until released and used
 - **Upper-right corner:** Menu and Inventory.
 
 A touch slightly outside a button still presses it, and a touch between two buttons goes to the nearer one.
+The buttons can be moved, resized and hidden in the [HUD editor](#hud-editor).
 In the inventory, tap an item to select it and tap it again to use, equip or take it. Hold a weapon, potion, food or a document in your own inventory to add it to the equipment wheel, or hold it again to remove it. Picking a potion, food or a document on the wheel uses it, with the weapon put away. Once you add a weapon, the wheel shows only the weapons you added and the ones you have equipped, instead of every weapon you carry. Tap free space to close the inventory.
 Dialogue and documents show only Back (Menu) and Accept (the corner button); game menus are tapped directly, and a tap outside a menu closes it, including the stats and journal screens. No controls are drawn while loading.
 In dialogue, tap a choice to pick it, or tap anywhere else to skip the current line. A tap also skips a video or the chapter screen.
@@ -27,6 +28,18 @@ Guide text and FPS stay clear of the phone's camera cutout, and the buttons stay
 You can move and look with separate fingers.
 
 Hold Use while unarmed to keep picking up nearby loose items. Quicksaving during gameplay preserves held movement.
+
+## HUD editor
+
+Hold **Menu** and pick **Edit HUD** to arrange the buttons. The game pauses and every button is shown, hidden ones dimmed.
+
+- **Drag** a button to move it. It snaps to the screen edges, to the center lines of the other buttons and back to its default place, with a guide line while it snaps.
+- **Tap** a button to step through five sizes, or **pinch** it with two fingers to size it freely.
+- **Hold** a button to hide or show it. It switches as soon as the hold is long enough. Menu and Use cannot be hidden.
+- **Reset** puts every button back; **Done** saves. Opening the game menu leaves without saving.
+
+The editor also has buttons that start hidden: **Quicksave** and **Quickload** (the same as the three- and four-finger taps), **Bow**, which draws the bow or crossbow and puts it away again, and **Health** and **Mana**, which drink a potion like the two-finger swipes.
+The layout is saved as `Gothic.ini` `[GAME] touchLayout`, separately for each game, with positions relative to the screen size.
 
 ## Combat and target lock
 
@@ -46,6 +59,7 @@ Use Attack in modern controls; in classic controls, hold Attack and push forward
 
 With a weapon drawn, press Attack and quickly drag that finger to toggle target lock.
 Repeat the gesture to unlock. While locked, sideways movement strafes and vertical camera look still works.
+With **Auto lock** on in the Menu wheel, drawing a weapon locks onto the focused enemy or an attacker, and the lock moves to the next one when the target goes down.
 Release classic Attack to move rather than request directional attacks.
 Focus range is not attack reach or guaranteed safety; see [targeting settings](CONTROLLER.md#movement-and-targeting-settings).
 
@@ -53,7 +67,7 @@ Focus range is not attack reach or guaranteed safety; see [targeting settings](C
 
 - Hold **Draw** to open equipment selection.
 - Hold **Inventory** for Stats (up) / Journal (down).
-- Hold **Menu** for FPS, Touch UI style, Classic/Centered HUD, Classic/Modern combat, or Vibration. Choices are saved separately for each game; Centered HUD is the default. Combat changes apply immediately to touch and gamepad in both games and share the `useGothic1Controls` setting with Gothic II's options menu.
+- Hold **Menu** for FPS, Classic/Centered HUD, Vibration, Auto lock, Damage numbers or the [HUD editor](#hud-editor). Choices are saved separately for each game; Centered HUD is the default. Combat controls are switched with **Gothic 1 controls** in Options › Game Settings (the `useGothic1Controls` setting) in both games.
 - Opening the System wheel with a gamepad replaces touch buttons with a gamepad controls overlay. The two preferences are saved separately and only apply to the active input method.
 - Keep the same finger down, drag a little toward a choice, then release to apply.
 - Release without selecting, or return to the finger's starting point, to cancel.
@@ -73,6 +87,8 @@ The world keeps running; other touch controls are suspended until the wheel clos
 | Two fingers anywhere: left / right | Health / mana potion |
 | Three-finger tap anywhere | Quicksave |
 | Four-finger tap anywhere | Quickload immediately, without confirmation |
+
+Quicksave, Quickload and the potions can also be [buttons](#hud-editor).
 | Five-finger tap anywhere | Open the console (Marvin mode only) |
 
 Put fingers down within about 350 ms before lifting any. Swipe together in one clear direction.
