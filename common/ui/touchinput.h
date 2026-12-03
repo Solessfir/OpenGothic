@@ -148,7 +148,7 @@ class TouchInput : public Tempest::Widget {
     void drawDebug(Tempest::Painter& p);
 
     static constexpr Command Buttons[] = {Command::Back,Command::Inventory,Command::Jump,Command::Weapon,Command::Accept,Command::Block,
-                                          Command::QuickSave,Command::QuickLoad,Command::Bow};
+                                          Command::QuickSave,Command::QuickLoad,Command::Bow,Command::HealthPotion,Command::ManaPotion};
     static constexpr int     ButtonSizes[] = {70,85,100,120,140}; // percent, cycled by a tap
     static constexpr int     MinSize = 60;
     static constexpr int     MaxSize = 160;
