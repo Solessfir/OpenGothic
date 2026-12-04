@@ -1,3 +1,8 @@
+0.8.2
+- Fixed a dialogue freeze in the cave near Arholos in The Chronicles of Myrtana: Archolos
+- Auto lock picks up enemies again when they come back into range
+- Music loads in the background when the theme changes
+
 0.8.1
 - Touch button layouts from Edit HUD are kept after restarting the game
 
