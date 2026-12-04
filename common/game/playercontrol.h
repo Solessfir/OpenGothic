@@ -39,7 +39,6 @@ class PlayerControl final {
     void  setPickupHeld(bool held) { pickupHeld=held; }
     void  controllerEquip(size_t item, bool toggleDraw=false);
     void  toggleTargetLock();
-    void  autoLock(World& w, Npc& pl);
     void  switchControllerTarget(bool right);
     Npc*  lockedTarget() const { return controllerTarget; }
     bool  isControllerMoving() const { return controllerDirectional && gamepadLY!=0.f; }
@@ -51,7 +50,7 @@ class PlayerControl final {
     void  drawVobRay(DbgPainter& p) const;
 
     void  changeZoom(int delta);
-    void  tickFocus();
+    void  tickFocus(bool allowAutoLock);
     void  clearFocus();
     void  dropTelekinesisItem();
 
@@ -195,9 +194,8 @@ class PlayerControl final {
     float          controllerYaw=0;
     float          controllerTurnSpeed=180.f;
     float          controllerTurnBoost=0.f;
-    Npc*           controllerTarget=nullptr;
-    bool           weaponWasDrawn=false;
-    uint64_t       relockUntil=0;
+    Npc*           controllerTarget       = nullptr;
+    Npc*           manuallyUnlockedTarget = nullptr;
     bool           meleeAssist=false;
     bool           mouseCombat=false;
     float          meleeAssistMaxAngle=90.f;
