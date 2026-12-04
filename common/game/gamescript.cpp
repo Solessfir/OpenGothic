@@ -2570,7 +2570,8 @@ void GameScript::npc_settofistmode(std::shared_ptr<zenkit::INpc> npcRef) {
   }
 
 bool GameScript::npc_isinstate(std::shared_ptr<zenkit::INpc> npcRef, int stateFn) {
-  auto npc = findNpc(npcRef);
+  // The dialog owner stays in ZS_TALK while a trialog guest speaks.
+  auto npc = findNpcRaw(npcRef);
   if(npc!=nullptr)
     return npc->isInState(uint32_t(stateFn));
   return false;
