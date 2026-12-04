@@ -21,6 +21,7 @@ android/app/build/
 android/local.properties
 # Private test packages can contain legally owned game files and saves.
 *.local.md
+*.local.env
 *.apk
 *.keystore
 *.jks
