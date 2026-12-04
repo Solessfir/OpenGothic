@@ -540,28 +540,21 @@ void PlayerControl::controllerEquip(size_t item,bool toggleDraw) {
   }
 
 void PlayerControl::toggleTargetLock() {
-  if(controllerTarget!=nullptr) { controllerTarget=nullptr; return; }
+  if(controllerTarget!=nullptr) {
+    manuallyUnlockedTarget = controllerTarget;
+    controllerTarget       = nullptr;
+    return;
+    }
   auto w=Gothic::inst().world();
   auto pl=Gothic::inst().player();
   if(w==nullptr || pl==nullptr || pl->weaponState()==WeaponState::NoWeapon) return;
   auto f=w->findFocus(Focus());
   if(f.npc!=nullptr && !f.npc->isDown() && w->testFocusNpc(f.npc)) {
-    controllerTarget=f.npc;
-    currentFocus=f;
+    manuallyUnlockedTarget = nullptr;
+    controllerTarget       = f.npc;
+    currentFocus           = f;
     setTarget(f.npc);
     }
-  }
-
-// A freshly drawn weapon locks the opponent in focus: an enemy, or a character attacking the hero (an arena duel)
-void PlayerControl::autoLock(World& w, Npc& pl) {
-  auto f=w.findFocus(Focus());
-  if(f.npc==nullptr || f.npc->isDown() || !w.testFocusNpc(f.npc))
-    return;
-  if(!pl.isEnemy(*f.npc) && !(f.npc->isAttack() && f.npc->target()==&pl))
-    return;
-  controllerTarget=f.npc;
-  currentFocus=f;
-  setTarget(f.npc);
   }
 
 void PlayerControl::switchControllerTarget(bool right) {
@@ -604,7 +597,7 @@ void PlayerControl::drawVobRay(DbgPainter& p) const {
     }
   }
 
-void PlayerControl::tickFocus() {
+void PlayerControl::tickFocus(bool allowAutoLock) {
   auto w=Gothic::inst().world();
   auto pl=Gothic::inst().player();
   if(controllerTarget!=nullptr && w!=nullptr && pl!=nullptr) {
@@ -616,18 +609,20 @@ void PlayerControl::tickFocus() {
     if(targetDown || pl->isDown() || pl->weaponState()==WeaponState::NoWeapon ||
        w->findFocus(target).npc!=controllerTarget)
       controllerTarget=nullptr;
-    // The next enemy may need a moment to come into view
-    if(targetDown && controllerTarget==nullptr)
-      relockUntil=Tempest::Application::tickCount()+1500;
     }
-  const bool drawn=pl!=nullptr && pl->weaponState()!=WeaponState::NoWeapon;
-  const bool relock=drawn && Tempest::Application::tickCount()<relockUntil;
-  if(drawn && (!weaponWasDrawn || relock) && controllerTarget==nullptr && w!=nullptr && Gothic::settingsGetI("GAME","autoLock")!=0)
-    autoLock(*w,*pl);
-  if(!drawn || controllerTarget!=nullptr)
-    relockUntil=0;
-  weaponWasDrawn=drawn;
   currentFocus = findFocus(&currentFocus);
+
+  const bool drawn = pl!=nullptr && pl->weaponState()!=WeaponState::NoWeapon;
+  auto*      npc   = currentFocus.npc;
+  if(!drawn || npc!=manuallyUnlockedTarget)
+    manuallyUnlockedTarget = nullptr;
+  if(allowAutoLock && pendingInteractionUntil==0 && drawn && controllerTarget==nullptr &&
+     !pl->isSwim() && !pl->isDive() && npc!=nullptr && npc!=manuallyUnlockedTarget && !npc->isDown() &&
+     Gothic::settingsGetI("GAME","autoLock")!=0 && (pl->isEnemy(*npc) || (npc->isAttack() && npc->target()==pl)) &&
+     w->testFocusNpc(npc)) {
+    controllerTarget = npc;
+    }
+
   if(controllerTarget!=nullptr)
     currentFocus=Focus(*controllerTarget);
   setTarget(currentFocus.npc);
@@ -684,11 +679,8 @@ void PlayerControl::clearFocus() {
   controllerBowShot.cancel();
   controllerReleaseAttack=false;
   currentFocus = Focus();
-  controllerTarget=nullptr;
-  // A weapon drawn in a loaded save was not just drawn, so it does not lock
-  auto pl = Gothic::inst().player();
-  weaponWasDrawn = pl!=nullptr && pl->weaponState()!=WeaponState::NoWeapon;
-  relockUntil    = 0;
+  controllerTarget       = nullptr;
+  manuallyUnlockedTarget = nullptr;
   pendingInteractionUntil=0;
   pendingEquipment=size_t(-1);
   }
@@ -880,12 +872,8 @@ void PlayerControl::clearInput(bool preserveTarget) {
   controllerDirectional=false;
   controllerGroundStrafe=false;
   gamepadLX=0; gamepadLY=0;
-  if(!preserveTarget) {
-    // A lock dropped for a menu or the inventory is picked again by auto lock, as if the weapon was just drawn
-    if(controllerTarget!=nullptr)
-      weaponWasDrawn=false;
+  if(!preserveTarget)
     controllerTarget=nullptr;
-    }
   pendingInteractionUntil=0;
   autoRun=false;
   movement.reset();

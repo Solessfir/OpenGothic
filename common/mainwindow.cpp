@@ -1635,7 +1635,9 @@ uint64_t MainWindow::tick() {
   dialogs.tick(dt);
   inventory.tick(dt);
   Gothic::inst().tick(dt);
-  player.tickFocus();
+  const bool uiActive = rootMenu.isActive() || chapter.isActive() || document.isActive() ||
+                        dialogs.isActive() || inventory.isActive() || console.isActive();
+  player.tickFocus(!uiActive);
 
   if(dialogs.isActive())
     ;//clearInput();

@@ -59,7 +59,7 @@ Use Attack in modern controls; in classic controls, hold Attack and push forward
 
 With a weapon drawn, press Attack and quickly drag that finger to toggle target lock.
 Repeat the gesture to unlock. While locked, sideways movement strafes and vertical camera look still works.
-With **Auto lock** on in the Menu wheel, drawing a weapon locks onto the focused enemy or an attacker, and the lock moves to the next one when the target goes down.
+With **Auto lock** on in the Menu wheel, a drawn weapon locks onto the focused enemy or attacker when they come into range. Manually unlocking keeps that target unlocked until it leaves focus.
 Release classic Attack to move rather than request directional attacks.
 Focus range is not attack reach or guaranteed safety; see [targeting settings](CONTROLLER.md#movement-and-targeting-settings).
 
