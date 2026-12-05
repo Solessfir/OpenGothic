@@ -186,7 +186,7 @@ class PlayerControl final {
     BufferedShot   controllerBowShot;
     StuckWatch     stuckWatch;
     size_t         controllerBowWeapon=size_t(-1);
-    bool           controllerWalkApplied=false;
+    bool           controllerWalkToggled=false;
     bool           controllerSwimming=false;
     float          swimPitch=0;
     Npc*           controllerFinisher=nullptr;
@@ -216,7 +216,7 @@ class PlayerControl final {
     InventoryMenu& inv;
 
     void           setupSettings();
-    void           applyControllerWalk(bool walk);
+    void           applyControllerWalk(bool walk, bool moving);
     bool           canInteract() const;
     void           marvinF8(uint64_t dt);
     void           marvinK(uint64_t dt);

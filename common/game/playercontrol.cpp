@@ -318,11 +318,8 @@ void PlayerControl::setGamepadAxis(float lx, float ly) {
   touchAnalogMovement=false;
   touchTurn=0;
   controllerSwimming=false;
-  if(controllerWalkApplied) {
-    if(auto pl=Gothic::inst().player())
-      pl->setWalkMode(WalkBit(uint8_t(pl->walkMode()) & ~uint8_t(WalkBit::WM_Walk)));
-    controllerWalkApplied=false;
-    }
+  if(auto pl = Gothic::inst().player())
+    pl->setWalkOverride(std::nullopt);
   controllerGroundStrafe = false;
   controllerDirectional = false;
   gamepadLX = lx;
@@ -335,22 +332,26 @@ void PlayerControl::setGamepadAxis(float lx, float ly) {
 void PlayerControl::setTurnMovement(float turn,float forward,bool walk,float turnSpeed) {
   setGamepadAxis(0.f,forward);
   touchAnalogMovement=true;
-  applyControllerWalk(walk);
+  applyControllerWalk(walk, forward != 0.f);
   controllerTurnSpeed=turnSpeed;
   touchTurn=std::clamp(turn,-1.f,1.f);
   }
 
-void PlayerControl::applyControllerWalk(bool walk) {
-  auto pl=Gothic::inst().player();
-  if(pl==nullptr) return;
-  if(controllerWalkApplied && !walk) {
-    pl->setWalkMode(WalkBit(uint8_t(pl->walkMode()) & ~uint8_t(WalkBit::WM_Walk)));
-    controllerWalkApplied=false;
+void PlayerControl::applyControllerWalk(bool walk, bool moving) {
+  auto w  = Gothic::inst().world();
+  auto pl = w != nullptr ? w->player() : nullptr;
+  if(pl == nullptr)
+    return;
+  if(w->isCutsceneLock()) {
+    controllerWalkToggled = false;
+    pl->setWalkOverride(std::nullopt);
+    return;
     }
-  if(walk && (pl->walkMode()&WalkBit::WM_Walk)==WalkBit::WM_Run) {
-    pl->setWalkMode(pl->walkMode()|WalkBit::WM_Walk);
-    controllerWalkApplied=true;
+  if(!moving || controllerWalkToggled || !pl->isAiQueueEmpty()) {
+    pl->setWalkOverride(std::nullopt);
+    return;
     }
+  pl->setWalkOverride(walk);
   }
 
 void PlayerControl::setControllerMovement(float x,float y,float cameraYaw,bool walk,float turnSpeed,float turnBoost) {
@@ -359,7 +360,7 @@ void PlayerControl::setControllerMovement(float x,float y,float cameraYaw,bool w
   controllerSwimming=false;
   auto pl=Gothic::inst().player();
   if(pl==nullptr) return;
-  applyControllerWalk(walk);
+  applyControllerWalk(walk, x != 0.f || y != 0.f);
   controllerDirectional=true;
   controllerGroundStrafe=false;
   controllerTurnSpeed=turnSpeed;
@@ -390,11 +391,8 @@ void PlayerControl::setControllerSwim(float x,float y,float cameraYaw,float came
   touchAnalogMovement=false;
   touchTurn=0;
   // Use the same movement curve as walking, but let camera pitch steer underwater.
-  if(controllerWalkApplied) {
-    if(auto pl=Gothic::inst().player())
-      pl->setWalkMode(WalkBit(uint8_t(pl->walkMode()) & ~uint8_t(WalkBit::WM_Walk)));
-    controllerWalkApplied=false;
-    }
+  if(auto pl = Gothic::inst().player())
+    pl->setWalkOverride(std::nullopt);
   controllerSwimming=true;
   controllerDirectional=false;
   controllerGroundStrafe=false;
@@ -805,11 +803,9 @@ void PlayerControl::toggleWalkMode() {
   if(w==nullptr || w->player()==nullptr)
     return;
   auto pl = w->player();
-  if(controllerWalkApplied) {
-    pl->setWalkMode(pl->walkMode()^WalkBit::WM_Walk);
-    controllerWalkApplied=false;
-    }
-  pl->setWalkMode(pl->walkMode()^WalkBit::WM_Walk);
+  pl->setWalkOverride(std::nullopt);
+  pl->setWalkMode(pl->baseWalkMode() ^ WalkBit::WM_Walk);
+  controllerWalkToggled = bool(pl->baseWalkMode() & WalkBit::WM_Walk);
   }
 
 void PlayerControl::toggleSneakMode() {
@@ -818,16 +814,16 @@ void PlayerControl::toggleSneakMode() {
     return;
   auto pl = w->player();
   if(!pl->canSneak() || (pl->walkMode()&WalkBit::WM_Sneak)==WalkBit::WM_Sneak) {
-    pl->setWalkMode(pl->walkMode() & (~WalkBit::WM_Sneak));
+    pl->setWalkMode(pl->baseWalkMode() & (~WalkBit::WM_Sneak));
     } else {
-    pl->setWalkMode(pl->walkMode()^WalkBit::WM_Sneak);
+    pl->setWalkMode(pl->baseWalkMode()^WalkBit::WM_Sneak);
     }
   }
 
 void PlayerControl::setSneaking(bool enabled) {
   auto pl=Gothic::inst().player();
   if(pl==nullptr || pl->isDown() || (enabled && !pl->canSneak())) return;
-  auto mode=uint8_t(pl->walkMode());
+  auto mode=uint8_t(pl->baseWalkMode());
   if(enabled) mode|=uint8_t(WalkBit::WM_Sneak);
   else mode&=~uint8_t(WalkBit::WM_Sneak);
   pl->setWalkMode(WalkBit(mode));
@@ -864,11 +860,11 @@ void PlayerControl::clearInput(bool preserveTarget) {
   controllerEmptyAttack.cancel();
   controllerBowShot.cancel();
   pendingEquipment=size_t(-1);
-  if(controllerWalkApplied) {
-    if(auto pl=Gothic::inst().player())
-      pl->setWalkMode(WalkBit(uint8_t(pl->walkMode()) & ~uint8_t(WalkBit::WM_Walk)));
-    }
-  controllerWalkApplied=false;
+  if(auto pl = Gothic::inst().player())
+    pl->setWalkOverride(std::nullopt);
+  auto w = Gothic::inst().world();
+  if(Gothic::inst().checkLoading() == Gothic::LoadState::Loading || (w != nullptr && w->isCutsceneLock()))
+    controllerWalkToggled = false;
   controllerDirectional=false;
   controllerGroundStrafe=false;
   gamepadLX=0; gamepadLY=0;
@@ -936,6 +932,7 @@ void PlayerControl::marvinO() {
   auto target = w->player()->target();
 
   w->setPlayer(target);
+  controllerWalkToggled = false;
   }
 
 Focus PlayerControl::findFocus(const Focus* prev) const {
@@ -1020,7 +1017,8 @@ bool PlayerControl::tickMove(uint64_t dt) {
   auto  camera = Gothic::inst().camera();
   auto* controlled = pl!=nullptr && w->isControlled(*pl) ? pl : nullptr;
   if(controlledNpc!=controlled) {
-    controlledNpc = controlled;
+    controlledNpc         = controlled;
+    controllerWalkToggled = false;
     clearInput();
     clearFocus();
     casting = false;

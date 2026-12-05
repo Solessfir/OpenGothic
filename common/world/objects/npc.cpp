@@ -307,6 +307,7 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
 
   fin.read(x,y,z,angle,sz);
   fin.read(wlkMode,trGuild,talentsSk,talentsVl,refuseTalkMilis);
+  walkOverride.reset();
   durtyTranform = TR_Pos|TR_Rot|TR_Scale;
   if(fin.version()<55)
     angle -= 90;
@@ -637,6 +638,7 @@ void Npc::clearSpeed() {
 void Npc::setProcessPolicy(NpcProcessPolicy t) {
   if(aiPolicy==t)
     return;
+  walkOverride.reset();
   if(aiPolicy==NpcProcessPolicy::Player)
     runAng = 0;
   aiPolicy=t;
@@ -649,6 +651,9 @@ void Npc::setWalkMode(WalkBit m) {
 
 WalkBit Npc::walkMode() const {
   auto wlk = wlkMode;
+  // Analog gait is transient; script and save state retain their own walk mode.
+  if(walkOverride.has_value())
+    wlk = (wlk & ~WalkBit::WM_Walk) | (*walkOverride ? WalkBit::WM_Walk : WalkBit::WM_Run);
   if(mvAlgo.isDive())
     wlk = WalkBit::WM_Dive;
   else if(mvAlgo.isSwim())
@@ -3879,9 +3884,13 @@ void Npc::setToFistMode() {
   }
 
 void Npc::aiPush(AiQueue::AiAction&& a) {
-  if(a.act==AI_OutputSvmOverlay)
-    aiQueueOverlay.pushBack(std::move(a)); else
+  if(a.act==AI_OutputSvmOverlay) {
+    aiQueueOverlay.pushBack(std::move(a));
+    }
+  else {
+    walkOverride.reset();
     aiQueue.pushBack(std::move(a));
+    }
   }
 
 void Npc::resumeAiRoutine() {
