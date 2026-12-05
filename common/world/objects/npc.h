@@ -15,6 +15,7 @@
 #include "world/waypath.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include <zenkit/addon/daedalus.hh>
@@ -125,6 +126,8 @@ class Npc final {
     std::vector<AnimLayer> animationLayers() const;
     void       debugUnconscious(bool on);
     void       setWalkMode(WalkBit m);
+    WalkBit    baseWalkMode() const { return wlkMode; }
+    void       setWalkOverride(std::optional<bool> walk) { walkOverride = walk; }
     void       setWalkStopChasm(bool enabled) { walkStopChasmEnabled = enabled; }
     bool       walkStopChasm() const { return walkStopChasmEnabled; }
     WalkBit    walkMode() const;
@@ -612,6 +615,7 @@ class Npc final {
     DynamicWorld::NpcItem          physic;
 
     WalkBit                        wlkMode                 =WalkBit::WM_Run;
+    std::optional<bool>            walkOverride;
     bool                           walkStopChasmEnabled     =true;
     int32_t                        compatDiveLimit          =-1;
     int32_t                        compatDiveRemaining      =0;
