@@ -578,11 +578,12 @@ void MainWindow::tickGamepad() {
       }
     if(touchMove==PointF())
       touchMovementBlocked = false;
+    const auto raw    = touchMovementBlocked ? PointF() : touchMove;
+    const auto axis   = controllerBindings.movementAxis(raw.x, raw.y, true);
+    const auto ground = controllerBindings.touchMovementAxis(raw.x, raw.y);
     // In a mob the stick only climbs a ladder or gets up from a bench or campfire; it must not turn
     if(touchPlayer!=nullptr && touchPlayer->interactive()!=nullptr) {
       mobileUi.setAnalogMovement(true);
-      const auto raw=touchMovementBlocked ? PointF() : touchMove;
-      const auto axis=controllerBindings.movementAxis(raw.x,raw.y,true);
       player.setGamepadAxis(axis.first,axis.second);
       return;
       }
@@ -598,15 +599,12 @@ void MainWindow::tickGamepad() {
       // Remove keyboard-style turning without clearing target lock or held combat actions.
       if(targetMovement || swimming)
         player.clearMovementInput();
-      const auto raw = touchMovementBlocked ? PointF() : touchMove;
-      const auto axis = controllerBindings.movementAxis(raw.x,raw.y,true);
       if(swimming)
         player.setControllerSwim(axis.first,axis.second,camera->spin().y,camera->spin().x,options.movementTurnSpeed);
       else if(targetMovement)
         player.setControllerMovement(axis.first,axis.second,camera->spin().y,
                                      controllerBindings.automaticWalk(raw.x,raw.y,true,true),options.movementTurnSpeed);
       else {
-        const auto ground=controllerBindings.touchMovementAxis(raw.x,raw.y);
         // The game's mouse speed slider also scales how fast the stick turns the hero, as it does for touch look.
         // Even at the bottom of the slider the hero can still turn.
         const float turnSpeed=options.touchTurnSpeed*std::max(0.2f,Gothic::settingsGetF("GAME","mouseSensitivity"))/0.5f;
@@ -632,10 +630,13 @@ void MainWindow::tickGamepad() {
     // Looking sideways turns the hero with the camera, in place when standing. The swimmer steers from the camera.
     if(!locked && !swimming)
       player.onRotateMouse(-yaw,camera->isFirstPerson() ? -pitch : 0.f);
-    const float movement = touchMovementBlocked ? 0.f : std::max(std::abs(touchMove.x),std::abs(touchMove.y));
+    const float movement       = std::max(std::abs(raw.x), std::abs(raw.y));
+    const auto  followMovement = targetMovement || swimming ? axis : ground;
+    // Classic attack gestures retain their button-direction threshold.
+    const bool moving = analogMovement ? followMovement.first != 0.f || followMovement.second != 0.f : movement > 0.35f;
     const float followSpeed=camera->followSpeed();
     if(auto pl = Gothic::inst().player(); pl!=nullptr && !player.isPressed(KeyCodec::LookBack) &&
-       !camera->isFirstPerson() && (locked || (touchLookIdle>uint64_t(800.f/followSpeed) && movement>0.35f))) {
+       !camera->isFirstPerson() && (locked || (touchLookIdle>uint64_t(800.f/followSpeed) && moving))) {
       const float follow = CameraMath::followYawDelta(camera->spin().y,pl->rotation(),dtSec*followSpeed,options.cameraSmoothing,
                                                     locked ? 1.f : movement);
       camera->onRotateMouse(PointF(0.f,follow));
@@ -732,6 +733,7 @@ void MainWindow::tickGamepad() {
     }
   const PointF raw=options.swapMovement ? PointF(gp.rightStickX,gp.rightStickY) : PointF(gp.leftStickX,gp.leftStickY);
   const auto movement=controllerBindings.movementAxis(raw.x,raw.y);
+  const auto ground = controllerBindings.turnMovementAxis(raw.x, raw.y);
   const PointF move(movement.first,movement.second);
   auto look=options.swapCamera?left:right;
   const float magnitude=std::max(std::abs(raw.x),std::abs(raw.y));
@@ -741,7 +743,6 @@ void MainWindow::tickGamepad() {
   if(swimming)
     player.setControllerSwim(move.x,move.y,camera->spin().y,camera->spin().x,options.movementTurnSpeed);
   else if(!lockedGround) {
-    const auto ground=controllerBindings.turnMovementAxis(raw.x,raw.y);
     const float travel=ground.second!=0.f ? std::hypot(raw.x,raw.y) : 0.f;
     const bool automaticWalk=controllerBindings.automaticWalk(0.f,travel,false);
     player.setTurnMovement(ground.first,ground.second,automaticWalk,options.movementTurnSpeed);
@@ -767,8 +768,10 @@ void MainWindow::tickGamepad() {
   if(look!=PointF()) controllerLookIdle=0; else controllerLookIdle+=dt;
   if(swimming && controllerLookIdle>=SwimViewDelayMs) camera->easeToSwimView();
   const float followSpeed=camera->followSpeed();
+  const auto followMovement = lockedGround || swimming ? movement : ground;
+  const bool moving = followMovement.first != 0.f || followMovement.second != 0.f;
   if(pl && !player.isPressed(KeyCodec::LookBack) && !camera->isFirstPerson() &&
-     (player.lockedTarget()!=nullptr || (options.cameraAssist && magnitude>0.35f &&
+     (player.lockedTarget()!=nullptr || (options.cameraAssist && moving &&
                                        controllerLookIdle>uint64_t(800.f/followSpeed)))) {
     // Gentle movement should produce gentle camera assistance, without disabling stationary lock tracking.
     const float strength=player.lockedTarget()!=nullptr?1.f:magnitude;

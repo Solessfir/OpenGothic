@@ -147,6 +147,7 @@ These entries are in `Gamepad.ini`, not `Gothic.ini`:
 
 Mouse speed controls the camera, not movement. Forward movement still uses Gothic's walk/run animations.
 Left-stick turning scales with stick deflection, up to `MovementTurnSpeed` at full input.
+Camera recentering follows active movement or turning, including light input outside the movement dead zone. Manual camera look keeps its recenter delay.
 Locked sidesteps avoid automatic low-stick walking. Walking uses stick pressure; there is no default walk-toggle shortcut.
 During player movement, stick pressure overrides a walking mode left by a save or script. Scripted scenes retain their gait. A manually mapped Walk toggle takes priority until toggled off, loading a save, changing levels or entering a scripted scene.
 
