@@ -86,6 +86,7 @@ void Camera::reset() {
 
 void Camera::reset(const Npc* pl) {
   const auto& def = cameraDef();
+  inter.heightOffset.reset();
   // a new world or a respawn needs every shadow cascade drawn again
   for(auto& h:heldShadow)
     h.valid = false;
@@ -118,6 +119,7 @@ void Camera::load(Serialize &s, Npc* pl) {
   s.read(inter.target, inter.rotOffset);
   s.read(origin,angles,veloTrans);
   s.read(userRange);
+  inter.heightOffset.reset();
 #if defined(__ANDROID__)
   inter.range=state.range;
   inter.restoreFraming=true;
@@ -190,6 +192,7 @@ void Camera::moveRight(uint64_t dt) {
 void Camera::setMode(const Camera::Mode m) {
   if(camMod==m)
     return;
+  inter.heightOffset.reset();
 
   auto isRegular = [](const Camera::Mode m){
     return m==Normal || m==Inventory || m==Melee || m==Ranged || m==Magic;
@@ -253,6 +256,7 @@ void Camera::setMode(const Camera::Mode m) {
 void Camera::setMarvinMode(Camera::MarvinMode nextMod) {
   if(camMarvinMod==nextMod)
     return;
+  inter.heightOffset.reset();
 
   if(nextMod==M_Pinned) {
     const auto pl = Gothic::inst().player();
@@ -306,6 +310,8 @@ bool Camera::isInertiaTargetEnabled() const {
   }
 
 void Camera::setFirstPerson(bool fp) {
+  if(fpEnable != fp)
+    inter.heightOffset.reset();
   fpEnable = fp;
   }
 
@@ -800,6 +806,7 @@ void Camera::tick(uint64_t dt) {
   }
 
 void Camera::tickFirstPerson(float /*dtF*/) {
+  inter.heightOffset.reset();
   const auto pl     = Gothic::inst().player();
   const auto rotMat = pl!=nullptr ? pl->cameraMatrix(true) : Matrix4x4::mkIdentity();
 
@@ -837,6 +844,7 @@ void Camera::tickThirdPerson(float dtF) {
                             def.rot_offset_y,
                             def.rot_offset_z);
   auto  range        = (camMod==Dialog) ? dlgRange : state.range*100.f;
+  auto  target       = state.target;
 
   if(camMod==Dialog) {
     // TODO: DialogCams.zen
@@ -877,6 +885,32 @@ void Camera::tickThirdPerson(float dtF) {
     inter.range=state.range;
     inter.elevation=0.f;
     }
+
+  const auto pl         = Gothic::inst().player();
+  const auto bs         = pl != nullptr ? pl->bodyStateMasked() : BS_NONE;
+  const bool locomotion = bs == BS_STAND || bs == BS_WALK || bs == BS_RUN || bs == BS_SPRINT || bs == BS_SNEAK;
+  if(gameplay && camMarvinMod == M_Normal && !fpEnable && pl != nullptr && locomotion && !pl->isInAir() &&
+     !pl->isJump() && !pl->isJumpUp() && !pl->isFalling() && !pl->isSlide() && !pl->isSwim() && !pl->isDive() &&
+     !pl->isJumpAnim() && !pl->isFlyAnim() &&
+     pl->interactive()==nullptr && pl->isAiQueueEmpty() && !pl->world().isCutsceneLock()) {
+    const float bodyY  = pl->position().y;
+    const float offset = target.y - bodyY;
+    const auto  sk     = pl->bBox();
+    if(dtF<0.f || !inter.heightOffset || inter.heightPlayer!=pl || inter.heightSkeleton!=sk) {
+      inter.heightOffset = offset;
+      }
+    else {
+      inter.heightOffset = CameraMath::stabilizeHeight(*inter.heightOffset, offset, dtF);
+      }
+    inter.heightPlayer   = pl;
+    inter.heightSkeleton = sk;
+    // Filter the animated root offset while following the body's terrain height immediately.
+    target.y = bodyY + *inter.heightOffset;
+    }
+  else {
+    inter.heightOffset.reset();
+    }
+
   // Inventory has its own composed view; gameplay pitch must not tilt that preset.
   // Keep the input pitch untouched so closing inventory restores the player's view.
   if(camMod==Inventory) orbitSpin.x=def.best_elevation;
@@ -885,11 +919,11 @@ void Camera::tickThirdPerson(float dtF) {
     rotOffsetMat.project(targetOffset);
     // vanilla clamps target-offset according to collision
     if(def.collision!=0) {
-      targetOffset = calcCameraColision(state.target, targetOffset);
+      targetOffset = calcCameraColision(target, targetOffset);
       }
     // and has leash-like follow for target+offset
     // ignores def.translate
-    inter.target = followTarget(inter.target, state.target+targetOffset, followDt);
+    inter.target = followTarget(inter.target, target + targetOffset, followDt);
     }
 
   auto dir = Vec3{0,0,1};

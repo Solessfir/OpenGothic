@@ -5,6 +5,7 @@
 #include <Tempest/Point>
 
 #include <zenkit/addon/daedalus.hh>
+#include <optional>
 
 class World;
 class Npc;
@@ -147,6 +148,10 @@ class Camera final {
       Tempest::Vec3       rotOffset = {};
       float              range     = 3.f;
       float              elevation = 0.f;
+
+      std::optional<float> heightOffset;
+      const Npc*           heightPlayer   = nullptr;
+      const Tempest::Vec3*  heightSkeleton = nullptr;
 #if defined(__ANDROID__)
       bool               restoreFraming = false;
 #endif

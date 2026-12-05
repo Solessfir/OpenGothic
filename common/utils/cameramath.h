@@ -20,4 +20,9 @@ inline float followYawDelta(float from, float to, float dt, float smoothing, flo
   return yawDelta(from,to)*blend;
   }
 
+inline float stabilizeHeight(float previous, float target, float dt) {
+  const float blend = -std::expm1(-std::max(dt, 0.f)/0.25f);
+  return previous + (target-previous)*blend;
+  }
+
 }

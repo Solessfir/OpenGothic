@@ -67,6 +67,7 @@ Options > Audio > Dialogue volume adjusts speech separately from effects and mus
 
 Inventory keeps its own framing; radial wheels leave the gameplay camera active.
 Manual pitch is preserved across exploration/combat, and elevation/zoom changes blend smoothly.
+The third-person camera smooths animation-driven height changes while grounded, independently of `cameraFollowSpeed`. Terrain height and airborne or interactive movement retain their normal tracking.
 Movement sensitivity is separate from camera sensitivity; see [controller tuning](CONTROLLER.md#movement-and-targeting-settings).
 
 UI scales automatically. In `Gothic2/System/SystemPack.ini`, set `[INTERFACE] Scale` to multiply that size:
