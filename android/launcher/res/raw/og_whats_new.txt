@@ -1,3 +1,8 @@
+0.8.3
+- Reduced vertical camera shake while running
+- The camera follows the hero during light turns on touch and gamepad
+- Fixed the hero getting stuck walking after loading some Archolos saves. Pushing the stick further restores running.
+
 0.8.2
 - Fixed a dialogue freeze in the cave near Arholos in The Chronicles of Myrtana: Archolos
 - Auto lock picks up enemies again when they come back into range
