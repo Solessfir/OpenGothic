@@ -694,8 +694,10 @@ bool MainWindow::onTouchWheel(TouchInput::Command command, TouchInput::WheelPhas
     if(pl==nullptr || gothic.isPause() || gothic.checkLoading()!=Gothic::LoadState::Idle ||
        camera==nullptr || camera->isCutscene() || pl->isDown() ||
        video.isActive() || rootMenu.isActive() || chapter.isActive() || document.isActive() ||
-       dialogs.isActive() || inventory.isActive() || console.isActive())
+       dialogs.isActive() || inventory.isActive() || console.isActive() ||
+       (command==TouchInput::Command::Inventory && sceneLocksUi())) {
       return false;
+      }
     player.clearInput();
     touchHeldAction.reset();
     touchTapRelease.reset();
@@ -729,9 +731,7 @@ bool MainWindow::onTouchWheel(TouchInput::Command command, TouchInput::WheelPhas
     applySystemWheelSelection(selected,true);
     }
   else {
-    const auto action=selected==0 ? KeyCodec::Status : KeyCodec::Log;
-    rootMenu.setMenu(selected==0 ? "MENU_STATUS" : "MENU_LOG",action);
-    rootMenu.setPlayer(*pl);
+    onTouchCommand(selected==0 ? TouchInput::Command::Stats : TouchInput::Command::Journal,true);
     }
   return true;
   }
@@ -741,6 +741,24 @@ void MainWindow::onTouchCommand(TouchInput::Command command, bool pressed) {
   Event::KeyType key = Event::K_NoKey;
   const bool uiActive = video.isActive() || rootMenu.isActive() || chapter.isActive() ||
                         document.isActive() || dialogs.isActive() || inventory.isActive();
+  if(command==TouchInput::Command::Stats || command==TouchInput::Command::Journal) {
+    auto& gothic = Gothic::inst();
+    auto* pl     = gothic.player();
+    auto* camera = gothic.camera();
+    if(!pressed || uiActive || console.isActive() || pl==nullptr || pl->isDown() || gothic.isPause() ||
+       gothic.checkLoading()!=Gothic::LoadState::Idle || camera==nullptr || camera->isCutscene() || sceneLocksUi()) {
+      return;
+      }
+    const bool stats = command==TouchInput::Command::Stats;
+    clearInput();
+    touchHeldAction.reset();
+    touchTapRelease.reset();
+    touchMovementBlocked = true;
+    rootMenu.setMenu(stats ? "MENU_STATUS" : "MENU_LOG",stats ? KeyCodec::Status : KeyCodec::Log);
+    rootMenu.showVersion(false);
+    rootMenu.setPlayer(*pl);
+    return;
+    }
   if(inventory.isOpen()==InventoryMenu::State::LockPicking && !rootMenu.isActive() && !dialogs.isActive()) {
     // Lock turns are interaction actions, not inventory navigation or remappable keyboard keys.
     if(pressed) {
@@ -913,6 +931,8 @@ void MainWindow::onTouchCommand(TouchInput::Command command, bool pressed) {
     case TouchInput::Command::HealthPotion:
     case TouchInput::Command::ManaPotion:
     case TouchInput::Command::Bow:
+    case TouchInput::Command::Stats:
+    case TouchInput::Command::Journal:
     case TouchInput::Command::Block:
     case TouchInput::Command::TapAccept: return;
     }
