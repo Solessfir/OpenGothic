@@ -289,7 +289,6 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("GAME",         "skipPickupAnimation", 0);
   defaults->set("GAME",         "cameraFollowSpeed", 2.f);
 
-
   defaults->set("VIDEO", "zVidBrightness", 0.5f);
   defaults->set("VIDEO", "zVidContrast",   0.5f);
   defaults->set("VIDEO", "zVidGamma",      0.5f);

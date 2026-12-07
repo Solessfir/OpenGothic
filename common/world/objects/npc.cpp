@@ -5288,7 +5288,7 @@ void Npc::debugDrainQueue(DrainReport& rep, int maxActions) {
           break;
         ++rep.outputs;
         if(act.act==AI_Output) {
-          if(Gothic::inst().messageByName(act.s0).empty())
+          if(owner.script().messageByName(act.s0).empty())
             rep.issues.push_back("no text of the line (OU): "+act.s0);
           }
         break;
