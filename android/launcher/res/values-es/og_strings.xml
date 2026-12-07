@@ -296,4 +296,6 @@
     <string name="og_pad_spell8">Ranura de hechizo 8</string>
     <string name="og_pad_spell9">Ranura de hechizo 9</string>
     <string name="og_pad_spell10">Ranura de hechizo 10</string>
+    <string name="og_controls_marvin_title">Modo Marvin y consola</string>
+    <string name="og_controls_marvin">Abre la pantalla de personaje y toca con <b>tres dedos</b> para mostrar el teclado. Escribe <b>marvin</b> y pulsa <b>Listo</b> para activar el modo Marvin. Para desactivarlo, escribe <b>42</b> en esa misma pantalla y pulsa <b>Listo</b>.\n\nCon el modo Marvin activado, vuelve al juego y toca con <b>cinco dedos</b> para abrir la consola. Pulsa <b>Listo</b> para ejecutar un comando. Toca debajo de la consola para cerrarla.</string>
 </resources>

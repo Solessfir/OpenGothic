@@ -296,4 +296,6 @@
     <string name="og_pad_spell8">Zauberplatz 8</string>
     <string name="og_pad_spell9">Zauberplatz 9</string>
     <string name="og_pad_spell10">Zauberplatz 10</string>
+    <string name="og_controls_marvin_title">Marvin-Modus und Konsole</string>
+    <string name="og_controls_marvin">Öffne den Charakterbildschirm und tippe mit <b>drei Fingern</b>, um die Tastatur zu öffnen. Gib <b>marvin</b> ein und tippe auf <b>Fertig</b>, um den Marvin-Modus einzuschalten. Gib dort <b>42</b> ein und tippe auf <b>Fertig</b>, um ihn auszuschalten.\n\nKehre bei aktiviertem Marvin-Modus ins Spiel zurück und tippe mit <b>fünf Fingern</b>, um die Konsole zu öffnen. Tippe auf <b>Fertig</b>, um einen Befehl auszuführen. Tippe unterhalb der Konsole, um sie zu schließen.</string>
 </resources>

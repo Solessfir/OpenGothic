@@ -298,4 +298,6 @@
     <string name="og_pad_spell8">Spell slot 8</string>
     <string name="og_pad_spell9">Spell slot 9</string>
     <string name="og_pad_spell10">Spell slot 10</string>
+    <string name="og_controls_marvin_title">Marvin mode and console</string>
+    <string name="og_controls_marvin">Open the character screen and tap with <b>three fingers</b> to show the keyboard. Type <b>marvin</b> and press <b>Done</b> to enable Marvin mode. Type <b>42</b> and press <b>Done</b> there to turn it off.\n\nWith Marvin mode enabled, return to gameplay and tap with <b>five fingers</b> to open the console. Press <b>Done</b> to run a command. Tap below the console to close it.</string>
 </resources>

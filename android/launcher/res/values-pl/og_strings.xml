@@ -296,4 +296,6 @@
     <string name="og_pad_spell8">Slot czaru 8</string>
     <string name="og_pad_spell9">Slot czaru 9</string>
     <string name="og_pad_spell10">Slot czaru 10</string>
+    <string name="og_controls_marvin_title">Tryb Marvin i konsola</string>
+    <string name="og_controls_marvin">Otwórz ekran postaci i dotknij ekranu <b>trzema palcami</b>, aby wyświetlić klawiaturę. Wpisz <b>marvin</b> i naciśnij <b>Gotowe</b>, aby włączyć tryb Marvin. Aby go wyłączyć, wpisz tam <b>42</b> i naciśnij <b>Gotowe</b>.\n\nGdy tryb Marvin jest włączony, wróć do gry i dotknij ekranu <b>pięcioma palcami</b>, aby otworzyć konsolę. Naciśnij <b>Gotowe</b>, aby wykonać polecenie. Dotknij obszaru pod konsolą, aby ją zamknąć.</string>
 </resources>

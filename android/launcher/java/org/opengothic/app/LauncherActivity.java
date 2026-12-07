@@ -1173,6 +1173,7 @@ public final class LauncherActivity extends AppCompatActivity {
             {R.string.og_controls_gestures_title, R.string.og_controls_gestures},
             {R.string.og_controls_inventory_title, R.string.og_controls_inventory},
             {R.string.og_controls_screens_title, R.string.og_controls_screens},
+            {R.string.og_controls_marvin_title, R.string.og_controls_marvin},
         };
         for (int[] section : sections) {
             TextView title = new TextView(this);
