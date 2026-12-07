@@ -29,7 +29,7 @@ Read screenshots at 40% or smaller. To read small text (console, HUD bars), crop
 3. `run.sh <exe> <testdir> -g <game dir> -devmode -window -nomenu [-save N | -w world.zen]`
    - `-nomenu -w world.zen` starts a new game. Without `-nomenu` the game waits in the main menu.
    - `-save N` loads `save_slot_N.sav`. `-save q` loads `save_slot_0.sav`.
-4. Wait for the world. The fork's builds log `Memory after load or save` when loading finishes: wait for that line in `log.txt`. Without it, loop `shot.sh` and look. The color count (`magick x.png -format %k info:`) also passes on the loading screen and the intro video, so it alone is not enough. Console commands sent during loading fail with "Unknown command".
+4. Wait for the world. The fork's builds log `Memory after load or save` when loading finishes: wait for that line in `log.txt`. Upstream and PR branches never write it, so a wait on it hangs there: always bound the wait with a timeout. Without it, loop `shot.sh` and look. The color count (`magick x.png -format %k info:`) also passes on the loading screen and the intro video, so it alone is not enough. Console commands sent during loading fail with "Unknown command".
 5. Drive the game with `xkey.py` and check it with `shot.sh`.
 6. `kill.sh <exe>` before editing or rebuilding. Never leave a stale game running.
 

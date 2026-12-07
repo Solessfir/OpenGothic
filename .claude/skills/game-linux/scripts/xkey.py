@@ -9,6 +9,7 @@
 #   text:give ITFO_POTION_MANA_03            type a string (console, save names)
 #   hold:w:1500                              hold a key for 1500 ms
 #   hold:Control_L+w:6000                    hold a chord, released in reverse order
+#   down:Control_L+w                         press keys and keep them pressed (pair with up:)
 #   up:Control_L+w                           release keys (unstick them after an interrupted hold)
 #   click:1:500                              hold mouse button 1 for 500 ms at the window center
 #   sleep:800                                wait 800 ms
@@ -101,6 +102,9 @@ for cmd in sys.argv[1:]:
         time.sleep(int(ms)/1000)
         for k in reversed(ks):
             key(k, False)
+    elif cmd.startswith('down:'):
+        for k in cmd[5:].split('+'):
+            key(k, True); time.sleep(0.05)
     elif cmd.startswith('up:'):
         for k in cmd[3:].split('+'):
             key(k, False)
