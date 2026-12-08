@@ -60,17 +60,32 @@ MainWindow::MainWindow(Device& device)
   // Trading keeps the dialogue open underneath, so the trade window has to get the touches first
   auto dialogInFront=[this] { return dialogs.isActive() && inventory.isOpen()==InventoryMenu::State::Closed; };
   mobileUi.onTap=[this,dialogInFront](Point pos) {
-    if(!video.isActive() && dialogInFront() && !rootMenu.isActive() && dialogs.tapChoice(pos-dialogs.pos()))
-      return;
-    if(video.isActive() || chapter.isActive() || (dialogInFront() && !rootMenu.isActive())) {
-      // Same as Back: skips the video, the chapter screen or the current line of dialogue
+    if(video.isActive()) {
       onTouchCommand(TouchInput::Command::Back,true);
       onTouchCommand(TouchInput::Command::Back,false);
       }
-    else if(rootMenu.isActive()) rootMenu.tapItem(pos-rootMenu.pos());
-    else if(inventory.isActive() && !inventory.isWheelOpen() && !dialogInFront() &&
-            inventory.isOpen()!=InventoryMenu::State::LockPicking)
+    else if(rootMenu.isActive()) {
+      rootMenu.tapItem(pos-rootMenu.pos());
+      }
+    else if(chapter.isActive()) {
+      onTouchCommand(TouchInput::Command::Back,true);
+      onTouchCommand(TouchInput::Command::Back,false);
+      }
+    else if(document.isActive()) {
+      if(!document.hasPageAt(pos-document.pos()))
+        document.close();
+      }
+    else if(dialogInFront()) {
+      if(!dialogs.tapChoice(pos-dialogs.pos())) {
+        // Same as Back: skips the current line of dialogue
+        onTouchCommand(TouchInput::Command::Back,true);
+        onTouchCommand(TouchInput::Command::Back,false);
+        }
+      }
+    else if(inventory.isActive() && !inventory.isWheelOpen() &&
+            inventory.isOpen()!=InventoryMenu::State::LockPicking) {
       inventory.close();
+      }
     };
   mobileUi.onItemTouch=[this,dialogInFront](TouchInput::ItemPhase phase, Point pos) {
     using Phase=TouchInput::ItemPhase;

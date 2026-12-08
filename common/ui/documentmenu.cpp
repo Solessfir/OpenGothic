@@ -46,13 +46,10 @@ void DocumentMenu::keyDownEvent(KeyEvent &e) {
 void DocumentMenu::keyUpEvent(KeyEvent&) {
   }
 
-void DocumentMenu::paintEvent(PaintEvent &e) {
-  if(!active)
-    return;
-
-  const float scale = Gothic::interfaceScale(this);
+void DocumentMenu::computeLayout(float& scale, float& k, int& x, int& y) const {
+  scale = Gothic::interfaceScale(this);
   float mw = 0, mh = 0;
-  for(auto& i:document.pages){
+  for(auto& i:document.pages) {
     auto back = Resources::loadTexture((i.flg&F_Backgr) ? i.img : document.img);
     if(!back)
       continue;
@@ -60,10 +57,39 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
     mh = std::max(mh,float(back->h())*scale);
     }
 
-  float k  = std::min(1.f,float(800.f+float(document.margins.xMargin()))*scale/std::max(mw,1.f));
+  k = std::min(1.f,float(800.f+float(document.margins.xMargin()))*scale/std::max(mw,1.f));
+  x = SafeArea::center(w(),int(k*mw),margins().left,margins().right);
+  y = SafeArea::center(h(),int(mh),margins().top,margins().bottom);
+  }
 
-  int   x  = SafeArea::center(w(),int(k*mw),margins().left,margins().right);
-  int   y  = SafeArea::center(h(),int(mh),margins().top,margins().bottom);
+bool DocumentMenu::hasPageAt(Point pos) const {
+  if(!active)
+    return false;
+
+  float scale = 0, k = 0;
+  int   x = 0, y = 0;
+  computeLayout(scale,k,x,y);
+
+  for(auto& i:document.pages) {
+    auto back = Resources::loadTexture((i.flg&F_Backgr) ? i.img : document.img);
+    if(!back)
+      continue;
+    const int pw = int(k*scale*float(back->w()));
+    const int ph = int(  scale*float(back->h()));
+    if(Rect(x,y,pw,ph).contains(pos))
+      return true;
+    x += pw;
+    }
+  return false;
+  }
+
+void DocumentMenu::paintEvent(PaintEvent &e) {
+  if(!active)
+    return;
+
+  float scale = 0, k = 0;
+  int   x = 0, y = 0;
+  computeLayout(scale,k,x,y);
   auto  pl = Gothic::inst().player();
 
   Painter p(e);

@@ -38,6 +38,7 @@ class DocumentMenu : public Tempest::Widget {
 
     void show(const Show& doc);
     bool isActive() const { return active; }
+    bool hasPageAt(Tempest::Point pos) const;
     void close();
     void tick(uint64_t dt);
 
@@ -48,6 +49,8 @@ class DocumentMenu : public Tempest::Widget {
     void paintEvent(Tempest::PaintEvent& e);
 
   private:
+    void                      computeLayout(float& scale, float& k, int& x, int& y) const;
+
     DocumentMenu::Show        document;
     const KeyCodec&           keycodec;
     const Tempest::Texture2d* cursor = nullptr;
