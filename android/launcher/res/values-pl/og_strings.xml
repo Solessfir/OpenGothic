@@ -35,7 +35,7 @@
     <string name="og_restore_done">Przywrócono plików: %1$d</string>
     <string name="og_restore_title">Przywrócić zapisy i ustawienia gry %1$s?</string>
     <string name="og_restore_body">Zapisy w tych samych slotach oraz ustawienia zostaną zastąpione kopią. Pozostałe zapisy zostaną.</string>
-    <string name="og_feedback">Opinia</string>
+    <string name="og_feedback">Zgłoś błąd / opinię</string>
     <string name="og_donate">Wesprzyj rozwój</string>
     <string name="og_feedback_problem">Problem</string>
     <string name="og_feedback_suggestion">Sugestia</string>

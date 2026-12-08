@@ -35,7 +35,7 @@
     <string name="og_restore_done">Se han restaurado %1$d archivos</string>
     <string name="og_restore_title">¿Restaurar las partidas y los ajustes de %1$s?</string>
     <string name="og_restore_body">La copia de seguridad reemplazará los ajustes y las partidas que ocupen las mismas ranuras. Las demás partidas se conservarán.</string>
-    <string name="og_feedback">Comentarios</string>
+    <string name="og_feedback">Informar error / sugerencia</string>
     <string name="og_donate">Apoyar el desarrollo</string>
     <string name="og_feedback_problem">Problema</string>
     <string name="og_feedback_suggestion">Sugerencia</string>
