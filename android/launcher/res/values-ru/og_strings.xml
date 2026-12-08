@@ -264,7 +264,7 @@
     <string name="og_pad_reset_confirm">Сбросить все кнопки геймпада к значениям по умолчанию во всех играх?</string>
     <string name="og_pad_clear">Убрать</string>
     <string name="og_pad_default">По умолчанию</string>
-    <string name="og_pad_tab_gameplay">Исследование</string>
+    <string name="og_pad_tab_gameplay">По умолчанию</string>
     <string name="og_pad_tab_modern">Бой</string>
     <string name="og_pad_tab_classic">Классический бой</string>
     <string name="og_pad_tab_ranged">Лук и магия</string>

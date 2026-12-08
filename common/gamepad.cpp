@@ -63,7 +63,7 @@ void MainWindow::updateControllerOverlay() {
   controllerOverlayContext=key;
   for(auto& group:controllerOverlayGroups) group.lines.clear();
   if(enabled) {
-    constexpr const char* names[]={"Exploration","Classic combat","Modern combat","Bow / magic","Menus","Inventory","Radial wheel","Interaction"};
+    constexpr const char* names[]={"Default","Classic combat","Modern combat","Bow / magic","Menus","Inventory","Radial wheel","Interaction"};
     controllerOverlayTitle=std::string("CONTROLS / ")+names[size_t(context)];
     const bool navigation=context==Context::UI || context==Context::Inventory || context==Context::EquipmentWheel;
     const char* titles[]={navigation ? "NAVIGATION" : "MOVEMENT","ACTIONS","SHORTCUTS","QUICK SLOTS","SPELL SLOTS"};

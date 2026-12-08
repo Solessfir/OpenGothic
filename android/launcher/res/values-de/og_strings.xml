@@ -264,7 +264,7 @@
     <string name="og_pad_reset_confirm">Alle Gamepad-Tasten in allen Spielen auf den Standard zurücksetzen?</string>
     <string name="og_pad_clear">Entfernen</string>
     <string name="og_pad_default">Standard</string>
-    <string name="og_pad_tab_gameplay">Erkunden</string>
+    <string name="og_pad_tab_gameplay">Standard</string>
     <string name="og_pad_tab_modern">Kampf</string>
     <string name="og_pad_tab_classic">Klassischer Kampf</string>
     <string name="og_pad_tab_ranged">Bogen und Magie</string>

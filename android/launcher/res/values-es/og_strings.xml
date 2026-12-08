@@ -264,7 +264,7 @@
     <string name="og_pad_reset_confirm">¿Restablecer todos los botones del mando a los valores predeterminados en todos los juegos?</string>
     <string name="og_pad_clear">Quitar</string>
     <string name="og_pad_default">Predeterminado</string>
-    <string name="og_pad_tab_gameplay">Exploración</string>
+    <string name="og_pad_tab_gameplay">Predeterminado</string>
     <string name="og_pad_tab_modern">Combate</string>
     <string name="og_pad_tab_classic">Combate clásico</string>
     <string name="og_pad_tab_ranged">Arco y magia</string>

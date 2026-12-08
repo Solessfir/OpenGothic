@@ -264,7 +264,7 @@
     <string name="og_pad_reset_confirm">Przywrócić domyślne przyciski pada we wszystkich grach?</string>
     <string name="og_pad_clear">Usuń</string>
     <string name="og_pad_default">Domyślne</string>
-    <string name="og_pad_tab_gameplay">Eksploracja</string>
+    <string name="og_pad_tab_gameplay">Domyślne</string>
     <string name="og_pad_tab_modern">Walka</string>
     <string name="og_pad_tab_classic">Klasyczna walka</string>
     <string name="og_pad_tab_ranged">Łuk i magia</string>

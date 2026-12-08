@@ -266,7 +266,7 @@
     <string name="og_pad_reset_confirm">Reset all gamepad buttons to the defaults in every game?</string>
     <string name="og_pad_clear">Clear</string>
     <string name="og_pad_default">Default</string>
-    <string name="og_pad_tab_gameplay">Exploration</string>
+    <string name="og_pad_tab_gameplay">Default</string>
     <string name="og_pad_tab_modern">Combat</string>
     <string name="og_pad_tab_classic">Classic combat</string>
     <string name="og_pad_tab_ranged">Bow and magic</string>
