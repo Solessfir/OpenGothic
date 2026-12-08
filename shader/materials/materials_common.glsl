@@ -67,6 +67,10 @@ const uint L_VsmLights  = L_Shadow1;
 #define LVL_OBJECT 1
 #endif
 
+#if defined(BINDLESS) && (MESH_TYPE==T_MORPH)
+#define BINDLESS_GEOM 1
+#endif
+
 // Varying defines (derived)
 #if !defined(DEPTH_ONLY) || defined(ATEST)
 #define MAT_UV 1
@@ -140,8 +144,13 @@ layout(binding = L_Bucket,   std140) readonly buffer Bbo  { Bucket  bucket[];   
 #endif
 
 #if (MESH_TYPE!=T_PFX)
+#if defined(BINDLESS_GEOM)
 layout(binding = L_Ibo,      std430) readonly buffer Ibo  { uint    indexes [];    } ibo[];
 layout(binding = L_Vbo,      std430) readonly buffer Vbo  { float   vertices[];    } vbo[];
+#else
+layout(binding = L_Ibo,      std430) readonly buffer Ibo  { uint    indexes [];    } ibo;
+layout(binding = L_Vbo,      std430) readonly buffer Vbo  { float   vertices[];    } vbo;
+#endif
 #endif
 
 #if defined(GL_FRAGMENT_SHADER) && defined(MAT_UV)

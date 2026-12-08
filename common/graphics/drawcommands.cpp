@@ -90,8 +90,22 @@ void DrawCommands::setBindings(Tempest::Encoder<CommandBuffer>& cmd, const DrawC
     cmd.setBinding(L_InstPrev, owner.instanceSsboPrev());
 
   if(cx.isBindless()) {
-    cmd.setBinding(L_Ibo, buckets.ibo());
-    cmd.setBinding(L_Vbo, buckets.vbo());
+    if(cx.type==Landscape) {
+      cmd.setBinding(L_Ibo, buckets.landscapeIbo());
+      cmd.setBinding(L_Vbo, buckets.landscapeVbo());
+      }
+    else if(cx.type==Static || cx.type==Movable) {
+      cmd.setBinding(L_Ibo, buckets.megaStaticIbo());
+      cmd.setBinding(L_Vbo, buckets.megaStaticVbo());
+      }
+    else if(cx.type==Animated) {
+      cmd.setBinding(L_Ibo, buckets.megaAnimIbo());
+      cmd.setBinding(L_Vbo, buckets.megaAnimVbo());
+      }
+    else {
+      cmd.setBinding(L_Ibo, buckets.ibo());
+      cmd.setBinding(L_Vbo, buckets.vbo());
+      }
     }
   else if(bx.staticMesh!=nullptr) {
     cmd.setBinding(L_Ibo, bx.staticMesh->ibo8);

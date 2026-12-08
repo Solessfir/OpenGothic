@@ -31,32 +31,34 @@ struct Vertex {
   };
 
 Vertex pullVertex(uint bucketId, uint id) {
-#if defined(BINDLESS)
+#if defined(BINDLESS_GEOM)
   nonuniformEXT uint vi = bucketId;
+#define VBO_DATA vbo[vi].vertices
 #else
-  const         uint vi = 0;
+#define VBO_DATA vbo.vertices
 #endif
   Vertex ret;
 #if (MESH_TYPE==T_SKINING)
   id *=23;
-  ret.normal = vec3(vbo[vi].vertices[id + 0], vbo[vi].vertices[id + 1], vbo[vi].vertices[id + 2]);
-  ret.uv     = vec2(vbo[vi].vertices[id + 3], vbo[vi].vertices[id + 4]);
-  ret.color  = floatBitsToUint(vbo[vi].vertices[id + 5]);
-  ret.pos0   = vec3(vbo[vi].vertices[id +  6], vbo[vi].vertices[id +  7], vbo[vi].vertices[id +  8]);
-  ret.pos1   = vec3(vbo[vi].vertices[id +  9], vbo[vi].vertices[id + 10], vbo[vi].vertices[id + 11]);
-  ret.pos2   = vec3(vbo[vi].vertices[id + 12], vbo[vi].vertices[id + 13], vbo[vi].vertices[id + 14]);
-  ret.pos3   = vec3(vbo[vi].vertices[id + 15], vbo[vi].vertices[id + 16], vbo[vi].vertices[id + 17]);
-  ret.boneId = uvec4(unpackUnorm4x8(floatBitsToUint(vbo[vi].vertices[id + 18]))*255.0);
-  ret.weight = vec4(vbo[vi].vertices[id + 19], vbo[vi].vertices[id + 20], vbo[vi].vertices[id + 21], vbo[vi].vertices[id + 22]);
+  ret.normal = vec3(VBO_DATA[id + 0], VBO_DATA[id + 1], VBO_DATA[id + 2]);
+  ret.uv     = vec2(VBO_DATA[id + 3], VBO_DATA[id + 4]);
+  ret.color  = floatBitsToUint(VBO_DATA[id + 5]);
+  ret.pos0   = vec3(VBO_DATA[id +  6], VBO_DATA[id +  7], VBO_DATA[id +  8]);
+  ret.pos1   = vec3(VBO_DATA[id +  9], VBO_DATA[id + 10], VBO_DATA[id + 11]);
+  ret.pos2   = vec3(VBO_DATA[id + 12], VBO_DATA[id + 13], VBO_DATA[id + 14]);
+  ret.pos3   = vec3(VBO_DATA[id + 15], VBO_DATA[id + 16], VBO_DATA[id + 17]);
+  ret.boneId = uvec4(unpackUnorm4x8(floatBitsToUint(VBO_DATA[id + 18]))*255.0);
+  ret.weight = vec4(VBO_DATA[id + 19], VBO_DATA[id + 20], VBO_DATA[id + 21], VBO_DATA[id + 22]);
 #elif (MESH_TYPE==T_LANDSCAPE) || (MESH_TYPE==T_OBJ) || (MESH_TYPE==T_MORPH)
   id *= 9;
-  ret.pos    = vec3(vbo[vi].vertices[id + 0], vbo[vi].vertices[id + 1], vbo[vi].vertices[id + 2]);
-  ret.normal = vec3(vbo[vi].vertices[id + 3], vbo[vi].vertices[id + 4], vbo[vi].vertices[id + 5]);
-  ret.uv     = vec2(vbo[vi].vertices[id + 6], vbo[vi].vertices[id + 7]);
-  ret.color  = floatBitsToUint(vbo[vi].vertices[id + 8]);
+  ret.pos    = vec3(VBO_DATA[id + 0], VBO_DATA[id + 1], VBO_DATA[id + 2]);
+  ret.normal = vec3(VBO_DATA[id + 3], VBO_DATA[id + 4], VBO_DATA[id + 5]);
+  ret.uv     = vec2(VBO_DATA[id + 6], VBO_DATA[id + 7]);
+  ret.color  = floatBitsToUint(VBO_DATA[id + 8]);
 #else
 #error "unknown mesh type"
 #endif
+#undef VBO_DATA
   return ret;
   }
 

@@ -202,9 +202,10 @@ void Shaders::compileKeyShaders() {
 void Shaders::compileShaders() noexcept {
   auto& device = Resources::device();
 
-  copyBuf   = computeShader("copy.comp.sprv");
-  copyImg   = computeShader("copy_img.comp.sprv");
-  copy      = postEffect("copy");
+  copyBuf      = computeShader("copy.comp.sprv");
+  copyBufRange = computeShader("copy_range.comp.sprv");
+  copyImg      = computeShader("copy_img.comp.sprv");
+  copy         = postEffect("copy");
   {
     RenderState state;
     state.setZTestMode(RenderState::ZTestMode::Always);

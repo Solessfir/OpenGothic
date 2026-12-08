@@ -106,6 +106,7 @@ struct Bucket {
   float alphaWeight;
   float envMapping;
   uint  flags;
+  uint  meshletBase;
   };
 
 #endif

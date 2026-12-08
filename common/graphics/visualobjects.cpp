@@ -299,7 +299,7 @@ VisualObjects::Item VisualObjects::get(const StaticMesh& mesh, const Material& m
   obj.type      = DrawCommands::Type::Landscape;
   obj.iboOff    = uint32_t(iboOff);
   obj.iboLen    = uint32_t(iboLen);
-  obj.bucketId  = bucketsMem.alloc(mat, mesh);
+  obj.bucketId  = bucketsMem.alloc(mat, mesh, true);
   obj.cmdId     = drawCmd.commandId(mat, type, obj.bucketId.toInt());
   obj.clusterId = clusterId(cluster, iboOff/PackedMesh::MaxInd, iboLen/PackedMesh::MaxInd, obj.bucketId.toInt(), obj.cmdId);
   obj.alpha     = mat.alpha;
@@ -459,7 +459,7 @@ void VisualObjects::setAsGhost(size_t id, bool g) {
   obj.isGhost = g;
 
   if(bx.staticMesh!=nullptr)
-    obj.bucketId = bucketsMem.alloc(mat, *bx.staticMesh); else
+    obj.bucketId = bucketsMem.alloc(mat, *bx.staticMesh, obj.type==DrawCommands::Landscape); else
     obj.bucketId = bucketsMem.alloc(mat, *bx.animMesh);
 
   obj.cmdId = drawCmd.commandId(mat, cx.type, obj.bucketId.toInt());

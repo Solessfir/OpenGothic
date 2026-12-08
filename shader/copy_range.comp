@@ -1,0 +1,23 @@
+#version 460
+
+layout(local_size_x = 64) in;
+
+layout(binding = 0, std430) writeonly buffer Output {
+  uint dst[];
+  };
+
+layout(binding = 1, std430) readonly buffer Input {
+  uint src[];
+  };
+
+layout(push_constant, std430) uniform Push {
+  uint dstOffset;
+  uint count;
+  } push;
+
+void main() {
+  const uint lane = gl_GlobalInvocationID.x;
+  if(lane>=push.count)
+    return;
+  dst[push.dstOffset + lane] = src[lane];
+  }

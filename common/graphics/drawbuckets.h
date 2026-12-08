@@ -20,6 +20,7 @@ class DrawBuckets {
       const AnimMesh*   animMesh   = nullptr;
       Material          mat;
       const Tempest::Texture2d* sourceTexture = nullptr;
+      uint32_t          meshletBase = 0;
       };
 
     class Id {
@@ -43,7 +44,7 @@ class DrawBuckets {
       friend class DrawBuckets;
       };
 
-    Id   alloc(const Material& mat, const StaticMesh& mesh);
+    Id   alloc(const Material& mat, const StaticMesh& mesh, bool isLandscape = false);
     Id   alloc(const Material& mat, const AnimMesh&   mesh);
     bool replaceTexture(const Tempest::Texture2d& source, const Tempest::Texture2d& replacement);
 
@@ -52,16 +53,42 @@ class DrawBuckets {
     auto ssbo() const -> const Tempest::StorageBuffer& { return bucketsGpu; }
     auto buckets() -> const std::vector<Bucket>&;
 
-    auto& textures() const { return desc.tex;     }
-    auto& vbo()      const { return desc.vbo;     }
-    auto& ibo()      const { return desc.ibo;     }
-    auto& morphId()  const { return desc.morphId; }
-    auto& morph()    const { return desc.morph;   }
+    auto& textures()      const { return desc.tex;          }
+    auto& vbo()           const { return desc.vbo;          }
+    auto& ibo()           const { return desc.ibo;          }
+    auto& morphId()       const { return desc.morphId;      }
+    auto& morph()         const { return desc.morph;        }
+    auto  landscapeVbo()  const -> const Tempest::StorageBuffer&;
+    auto  landscapeIbo()  const -> const Tempest::StorageBuffer&;
+    auto  megaStaticVbo() const -> const Tempest::StorageBuffer& { return megaStatic.vbo;  }
+    auto  megaStaticIbo() const -> const Tempest::StorageBuffer& { return megaStatic.ibo8; }
+    auto  megaAnimVbo()   const -> const Tempest::StorageBuffer& { return megaAnim.vbo;    }
+    auto  megaAnimIbo()   const -> const Tempest::StorageBuffer& { return megaAnim.ibo8;   }
 
     bool commit(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId);
 
   private:
-    void updateBindlessArrays();
+    struct MegaEntry {
+      const Tempest::StorageBuffer* vbo          = nullptr;
+      const Tempest::StorageBuffer* ibo8         = nullptr;
+      uint32_t                      meshletBase  = 0;
+      uint32_t                      meshletCount = 0;
+      };
+
+    struct MegaPool {
+      Tempest::StorageBuffer                   vbo;
+      Tempest::StorageBuffer                   ibo8;
+      std::unordered_map<const void*,uint32_t> meshletBase;
+      std::vector<MegaEntry>                   pending;
+      uint32_t                                 usedMeshlets     = 0;
+      uint32_t                                 capacityMeshlets = 0;
+      uint32_t                                 copiedMeshlets   = 0;
+      };
+
+    void     updateBindlessArrays();
+    uint32_t allocMega(MegaPool& pool, const void* key, const Tempest::StorageBuffer& vbo,
+                       const Tempest::StorageBuffer& ibo8);
+    void     commitMegaPool(Tempest::Encoder<Tempest::CommandBuffer>& cmd, MegaPool& pool, size_t vertStride);
     Material remapTexture(const Material& mat) const;
 
     enum BucketFlg : uint32_t {
@@ -81,8 +108,9 @@ class DrawBuckets {
       float          alphaWeight      = 1;
       float          envMapping       = 0;
       uint32_t       flags            = 0;
-      uint32_t       padd[1]          = {};
+      uint32_t       meshletBase      = 0;
       };
+    static_assert(sizeof(BucketGpu)==64);
 
     struct {
       Tempest::DescriptorArray tex;
@@ -95,6 +123,9 @@ class DrawBuckets {
     std::vector<Bucket>      bucketsCpu;
     std::unordered_multimap<const void*,size_t> bucketsByMesh;
     std::unordered_map<const Tempest::Texture2d*,const Tempest::Texture2d*> textureReplacements;
+    const StaticMesh*        landscapeMesh   = nullptr;
+    MegaPool                 megaStatic;
+    MegaPool                 megaAnim;
     Tempest::StorageBuffer   bucketsGpu;
     bool                     bucketsDurtyBit = false;
   };

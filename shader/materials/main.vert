@@ -159,14 +159,13 @@ void initVsm(uvec4 task) {
 #endif
 
 uvec2 processMeshlet(const uint meshletId, const uint bucketId) {
-#if defined(BINDLESS)
-  nonuniformEXT uint bId = bucketId;
-#else
-  const         uint bId = 0;
-#endif
-
   const uint iboOffset = meshletId * MaxPrim + MaxPrim - 1;
-  const uint bits      = ibo[bId].indexes[iboOffset];
+#if defined(BINDLESS_GEOM)
+  nonuniformEXT uint bId  = bucketId;
+  const uint         bits = ibo[bId].indexes[iboOffset];
+#else
+  const uint         bits = ibo.indexes[iboOffset];
+#endif
   uvec4 prim;
   prim.x = ((bits >>  0) & 0xFF);
   prim.y = ((bits >>  8) & 0xFF);
@@ -185,14 +184,13 @@ uvec2 processMeshlet(const uint meshletId, const uint bucketId) {
   }
 
 uvec3 processPrimitive(const uint meshletId, const uint bucketId, const uint outId) {
-#if defined(BINDLESS)
-  nonuniformEXT uint bId = bucketId;
-#else
-  const         uint bId = 0;
-#endif
-
   const uint iboOffset = meshletId * MaxPrim + outId;
-  const uint bits      = ibo[bId].indexes[iboOffset];
+#if defined(BINDLESS_GEOM)
+  nonuniformEXT uint bId  = bucketId;
+  const uint         bits = ibo[bId].indexes[iboOffset];
+#else
+  const uint         bits = ibo.indexes[iboOffset];
+#endif
   uvec3 prim;
   prim.x = ((bits >>  0) & 0xFF);
   prim.y = ((bits >>  8) & 0xFF);
@@ -217,8 +215,12 @@ vec4  processVertex(out Varyings var, uint instanceOffset, const uint meshletId,
 #if defined(GL_VERTEX_SHADER)
 void vertexShader(const uvec4 task) {
   const uint  instanceId = task.x;
-  const uint  meshletId  = task.y;
   const uint  bucketId   = task.z;
+#if defined(BINDLESS) && (MESH_TYPE==T_OBJ || MESH_TYPE==T_SKINING)
+  const uint  meshletId  = task.y + bucket[bucketId].meshletBase;
+#else
+  const uint  meshletId  = task.y;
+#endif
 
   const uvec2 mesh       = processMeshlet(meshletId, bucketId);
   const uint  vertCount  = mesh.x;
@@ -258,8 +260,12 @@ void vertexShader(const uvec4 task) {
 #else
 void meshShader(const uvec4 task) {
   const uint  instanceId = task.x;
-  const uint  meshletId  = task.y;
   const uint  bucketId   = task.z;
+#if defined(BINDLESS) && (MESH_TYPE==T_OBJ || MESH_TYPE==T_SKINING)
+  const uint  meshletId  = task.y + bucket[bucketId].meshletBase;
+#else
+  const uint  meshletId  = task.y;
+#endif
 
   const uvec2 mesh       = processMeshlet(meshletId, bucketId);
   const uint  vertCount  = mesh.x;
