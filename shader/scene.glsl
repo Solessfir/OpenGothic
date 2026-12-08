@@ -88,6 +88,7 @@ struct Cluster {
   uint  firstMeshlet;
   int   meshletCount;
   uint  instanceId;
+  uvec4 lod;
   };
 
 const uint BK_SOLID = 0x1;

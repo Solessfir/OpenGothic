@@ -295,6 +295,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   // The far shadow cascade alone took ~13 ms per frame on mobile GPUs in dense towns, ~3 ms with this.
   // Negative picks a value for the GPU, see DrawCommands.
   defaults->set("ENGINE", "shadowFarMinTexels", -1.f);
+  defaults->set("ENGINE", "meshLod", 1.f);
   // HDR output kept bright lights saturated orange and dimmed the rest of the scene; displayMode=auto still opts in
   defaults->set("VIDEO", "displayMode", "sdr");
 #if defined(__ANDROID__)

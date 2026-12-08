@@ -20,10 +20,20 @@ class StaticMesh {
     StaticMesh(StaticMesh&&)=default;
     StaticMesh& operator=(StaticMesh&&)=default;
 
+    enum {
+      MaxLods = 2,
+      };
+
+    struct Lod final {
+      uint32_t firstMeshlet = 0;
+      uint32_t meshletCount = 0;
+      };
+
     struct SubMesh {
       Material                       material;
       size_t                         iboOffset = 0;
       size_t                         iboLength = 0;
+      Lod                            lod[MaxLods];
       std::string                    texName;
       Tempest::AccelerationStructure blas;
       };

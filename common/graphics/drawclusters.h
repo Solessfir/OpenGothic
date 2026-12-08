@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "graphics/mesh/submesh/packedmesh.h"
+#include "graphics/mesh/submesh/staticmesh.h"
 #include "graphics/drawbuckets.h"
 
 class DrawClusters {
@@ -22,14 +23,19 @@ class DrawClusters {
       uint32_t      firstMeshlet = 0;
       uint32_t      meshletCount = 0;
       uint32_t      instanceId   = 0;
+      uint32_t      lod1First    = 0;
+      uint32_t      lod1Count    = 0;
+      uint32_t      lod2First    = 0;
+      uint32_t      lod2Count    = 0;
       };
+    static_assert(sizeof(Cluster)==48);
 
     Cluster& operator[](size_t i) { return clusters[i]; }
     size_t   size() const { return clusters.size(); }
     void     markClusters(size_t id, size_t count = 1);
 
     uint32_t alloc(const PackedMesh::Cluster* cluster, size_t firstMeshlet, size_t meshletCount, uint16_t bucketId, uint16_t commandId);
-    uint32_t alloc(const Bucket&  bucket,  size_t firstMeshlet, size_t meshletCount, uint16_t bucketId, uint16_t commandId);
+    uint32_t alloc(const Bucket&  bucket,  size_t firstMeshlet, size_t meshletCount, const StaticMesh::Lod* lod, uint16_t bucketId, uint16_t commandId);
     void     free(uint32_t id, uint32_t numCluster);
 
     bool     commit(Tempest::Encoder<Tempest::CommandBuffer>& cmd, uint8_t fId);

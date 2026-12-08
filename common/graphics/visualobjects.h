@@ -57,8 +57,10 @@ class VisualObjects final {
     VisualObjects(const SceneGlobals& globals, const std::pair<Tempest::Vec3, Tempest::Vec3>& bbox);
     ~VisualObjects();
 
-    Item   get(const StaticMesh& mesh, const Material& mat, size_t iboOffset, size_t iboLength, bool staticDraw);
-    Item   get(const AnimMesh& mesh,   const Material& mat, size_t iboOff, size_t iboLen, const InstanceStorage::Id& anim);
+    Item   get(const StaticMesh& mesh, const Material& mat, size_t iboOffset, size_t iboLength,
+               const StaticMesh::Lod* lod, bool staticDraw);
+    Item   get(const AnimMesh& mesh,   const Material& mat, size_t iboOff, size_t iboLen,
+               const StaticMesh::Lod* lod, const InstanceStorage::Id& anim);
     Item   get(const StaticMesh& mesh, const Material& mat, size_t iboOff, size_t iboLen, const PackedMesh::Cluster* cluster, DrawCommands::Type type);
 
     InstanceStorage::Id alloc(size_t size);
@@ -134,7 +136,7 @@ class VisualObjects final {
     void     free(size_t id);
 
     uint32_t clusterId(const PackedMesh::Cluster* cx, size_t firstMeshlet, size_t meshletCount, uint16_t bucketId, uint16_t commandId);
-    uint32_t clusterId(const DrawBuckets::Bucket& bucket, size_t firstMeshlet, size_t meshletCount, uint16_t bucketId, uint16_t commandId);
+    uint32_t clusterId(const DrawBuckets::Bucket& bucket, size_t firstMeshlet, size_t meshletCount, const StaticMesh::Lod* lod, uint16_t bucketId, uint16_t commandId);
 
     void     startMMAnim(size_t i, std::string_view animName, float intensity, uint64_t timeUntil);
     void     setAsGhost(size_t i, bool g);

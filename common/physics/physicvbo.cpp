@@ -4,7 +4,7 @@
 #include "collisionworld.h"
 
 PhysicVbo::PhysicVbo(PackedMesh&& packed)
-  :PhysicVbo(packed.vertices) {
+  :PhysicVbo(packed.vertices, packed.lod0Vertices>0 ? packed.lod0Vertices : packed.vertices.size()) {
   id = std::move(packed.indices);
   for(auto& i:packed.subMeshes)
     if(!i.material.disable_collision && i.iboLength>0) {
@@ -16,9 +16,9 @@ PhysicVbo::PhysicVbo(PackedMesh&& packed)
   adjustMesh();
   }
 
-PhysicVbo::PhysicVbo(const std::vector<Vertex>& v)
-  :vStorage(v.size()), vert(vStorage) {
-  for(size_t i=0;i<v.size();++i){
+PhysicVbo::PhysicVbo(const std::vector<Vertex>& v, size_t count)
+  :vStorage(count), vert(vStorage) {
+  for(size_t i=0;i<count;++i){
     vStorage[i] = CollisionWorld::toMeters(Tempest::Vec3(v[i].pos[0],v[i].pos[1],v[i].pos[2]));
     }
   }

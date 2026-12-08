@@ -7,7 +7,8 @@
 #include <Tempest/Log>
 
 PfxEmitterMesh::PfxEmitterMesh(const PackedMesh& src) {
-  vertices.resize(src.vertices.size());
+  const size_t vertCount = src.lod0Vertices>0 ? src.lod0Vertices : src.vertices.size();
+  vertices.resize(vertCount);
   for(size_t i=0;i<vertices.size();++i) {
     vertices[i].x = src.vertices[i].pos[0];
     vertices[i].y = src.vertices[i].pos[1];

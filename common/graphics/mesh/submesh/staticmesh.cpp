@@ -12,12 +12,20 @@ StaticMesh::StaticMesh(const PackedMesh& mesh) {
   ibo  = Resources::ibo<uint32_t>(mesh.indices.data(),mesh.indices.size());
   ibo8 = Resources::ssbo(mesh.indices8.data(),mesh.indices8.size());
 
+  static_assert(size_t(MaxLods)==size_t(PackedMesh::MaxLods));
   sub.resize(mesh.subMeshes.size());
   for(size_t i=0;i<mesh.subMeshes.size();++i) {
     sub[i].texName   = mesh.subMeshes[i].material.texture;
     sub[i].material  = Resources::loadMaterial(mesh.subMeshes[i].material,mesh.isUsingAlphaTest);
     sub[i].iboOffset = mesh.subMeshes[i].iboOffset;
     sub[i].iboLength = mesh.subMeshes[i].iboLength;
+    // Progressive edge collapse destroys disconnected cutout cards (foliage/needles)
+    if(sub[i].material.alpha!=Material::AlphaTest) {
+      for(size_t l=0; l<MaxLods; ++l) {
+        sub[i].lod[l].firstMeshlet = mesh.subMeshes[i].lod[l].firstMeshlet;
+        sub[i].lod[l].meshletCount = mesh.subMeshes[i].lod[l].meshletCount;
+        }
+      }
     }
   bbox.assign(mesh.bbox());
 

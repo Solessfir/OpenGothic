@@ -290,7 +290,14 @@ void DrawCommands::visibilityPass(Encoder<CommandBuffer>& cmd, int pass) {
     const size_t visClustersSz = maxPayload*sizeof(uint32_t)*4;
     usesSsbo(view.visClusters, visClustersSz);
 
-    struct Push { uint32_t firstMeshlet; uint32_t meshletCount; float znear; float minRadius; } push = {};
+    struct Push {
+      uint32_t firstMeshlet;
+      uint32_t meshletCount;
+      float    znear;
+      float    minRadius;
+      float    lod1Threshold;
+      float    lod2Threshold;
+      } push = {};
     push.firstMeshlet = 0;
     push.meshletCount = uint32_t(clusters.size());
     push.znear        = scene.znear;
@@ -306,6 +313,23 @@ void DrawCommands::visibilityPass(Encoder<CommandBuffer>& cmd, int pass) {
     if(viewport==SceneGlobals::V_Main) {
       // In the main view the same field is a size on screen, in pixels of the render resolution
       push.minRadius = Gothic::settingsGetF("ENGINE","minScreenPixels");
+      }
+
+    const float lodScale = std::max(0.f, Gothic::settingsGetF("ENGINE","meshLod"));
+    if(lodScale>0.f) {
+      if(viewport==SceneGlobals::V_Main || viewport==SceneGlobals::V_HiZ) {
+        push.lod1Threshold = 0.12f * lodScale;
+        push.lod2Threshold = 0.045f * lodScale;
+        }
+      else if(viewport==SceneGlobals::V_Shadow0) {
+        push.lod1Threshold = 0.25f * lodScale;
+        push.lod2Threshold = 0.08f * lodScale;
+        }
+      else if(viewport==SceneGlobals::V_Shadow1) {
+        // Keep the cached far shadow cascade camera-independent
+        push.lod1Threshold = 1e9f;
+        push.lod2Threshold = 1e9f;
+        }
       }
 
     auto* pso = &Shaders::inst().visibilityPassSh;

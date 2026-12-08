@@ -22,6 +22,7 @@ class PackedMesh {
       MaxPrim     = 64,
       MaxInd      = MaxPrim * 3,
       MaxMeshlets = 16,
+      MaxLods     = 2,
       };
 
     enum PkgType {
@@ -31,10 +32,16 @@ class PackedMesh {
       PK_Physic,
       };
 
+    struct Lod final {
+      uint32_t firstMeshlet = 0;
+      uint32_t meshletCount = 0;
+      };
+
     struct SubMesh final {
       zenkit::Material material;
       size_t           iboOffset = 0;
       size_t           iboLength = 0;
+      Lod              lod[MaxLods];
       };
 
     struct Cluster final {
@@ -74,6 +81,7 @@ class PackedMesh {
     std::vector<Cluster>  meshletBounds;
 
     std::vector<uint32_t> verticesId; // only for morph meshes
+    size_t                lod0Vertices     = 0;
     bool                  isUsingAlphaTest = true;
 
     // sw-raytracing
@@ -116,7 +124,7 @@ class PackedMesh {
                     std::vector<Cluster>& instances, const zenkit::Mesh& mesh);
 
       void    flush(std::vector<Vertex>& vertices, std::vector<VertexA>& verticesA,
-                    std::vector<uint32_t>& indices, std::vector<uint8_t>& indices8,
+                    std::vector<uint32_t>* indices, std::vector<uint8_t>& indices8,
                     std::vector<uint32_t>* verticesId, const std::vector<zenkit::Vec3>& vbo,
                     const std::vector<zenkit::MeshWedge>& wedgeList,
                     const std::vector<SkeletalData>* skeletal);
@@ -174,7 +182,13 @@ class PackedMesh {
       };
     static_assert(sizeof(CWBVH8)==80);
 
-    bool   addTriangle(Meshlet& dest, const zenkit::Mesh* mesh, const zenkit::SubMesh* proto_mesh, size_t id);
+    struct ObjSubMesh {
+      const zenkit::MeshTriangle*           triangles = nullptr;
+      size_t                                triCount  = 0;
+      const std::vector<zenkit::MeshWedge>* wedges    = nullptr;
+      };
+
+    bool   addTriangle(Meshlet& dest, const zenkit::Mesh* mesh, const ObjSubMesh* proto_mesh, size_t id);
 
     void   packPhysics(const zenkit::Mesh& mesh, PkgType type);
 
@@ -208,7 +222,7 @@ class PackedMesh {
     void   packMeshletsObj(const zenkit::MultiResolutionMesh& mesh, PkgType type,
                            const std::vector<SkeletalData>* skeletal);
 
-    std::vector<Meshlet> buildMeshlets(const zenkit::Mesh* mesh, const zenkit::SubMesh* proto_mesh,
+    std::vector<Meshlet> buildMeshlets(const zenkit::Mesh* mesh, const ObjSubMesh* proto_mesh,
                                        PrimitiveHeap& heap, std::vector<bool>& used);
 
     void   computeBbox();

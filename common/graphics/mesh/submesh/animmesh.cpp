@@ -22,29 +22,50 @@ AnimMesh::AnimMesh(const PackedMesh& mesh)
   ibo  = Resources::ibo (mesh.indices.data(),  mesh.indices.size());
   ibo8 = Resources::ssbo(mesh.indices8.data(), mesh.indices8.size());
 
+  static_assert(size_t(StaticMesh::MaxLods)==size_t(PackedMesh::MaxLods));
   sub.resize(mesh.subMeshes.size());
   for(size_t i=0;i<mesh.subMeshes.size();++i) {
     sub[i].texName   = mesh.subMeshes[i].material.texture;
     sub[i].material  = Resources::loadMaterial(mesh.subMeshes[i].material,true);
     sub[i].iboOffset = mesh.subMeshes[i].iboOffset;
     sub[i].iboSize   = mesh.subMeshes[i].iboLength;
+    if(sub[i].material.alpha!=Material::AlphaTest) {
+      for(size_t l=0; l<StaticMesh::MaxLods; ++l) {
+        sub[i].lod[l].firstMeshlet = mesh.subMeshes[i].lod[l].firstMeshlet;
+        sub[i].lod[l].meshletCount = mesh.subMeshes[i].lod[l].meshletCount;
+        }
+      }
     }
 
   // compact similar sub-meshes. not a big deal, but helps in graphics debugging
-  size_t cnt = 1;
-  for(size_t i=1;i<mesh.subMeshes.size();++i) {
-    auto& a = sub[cnt-1];
-    auto& b = sub[i];
-    if(a.iboOffset+a.iboSize==b.iboOffset &&
-       a.texName==b.texName &&
-       a.material==b.material) {
-      a.iboSize += b.iboSize;
-      } else {
-      sub[cnt] = b;
-      ++cnt;
+  if(!sub.empty()) {
+    size_t cnt = 1;
+    for(size_t i=1;i<mesh.subMeshes.size();++i) {
+      auto& a = sub[cnt-1];
+      auto& b = sub[i];
+      bool sameLod = true;
+      for(size_t l=0; l<StaticMesh::MaxLods; ++l) {
+        const bool aHas = a.lod[l].meshletCount>0;
+        const bool bHas = b.lod[l].meshletCount>0;
+        if(aHas || bHas) {
+          if(!aHas || !bHas || a.lod[l].firstMeshlet+a.lod[l].meshletCount!=b.lod[l].firstMeshlet)
+            sameLod = false;
+          }
+        }
+      if(sameLod &&
+         a.iboOffset+a.iboSize==b.iboOffset &&
+         a.texName==b.texName &&
+         a.material==b.material) {
+        a.iboSize += b.iboSize;
+        for(size_t l=0; l<StaticMesh::MaxLods; ++l)
+          a.lod[l].meshletCount += b.lod[l].meshletCount;
+        } else {
+        sub[cnt] = b;
+        ++cnt;
+        }
       }
+    sub.resize(cnt);
     }
-  sub.resize(cnt);
 
   bbox.assign(mesh.bbox());
   }

@@ -24,6 +24,8 @@ layout(push_constant, std430) uniform UboPush {
   int       meshletCount;
   float     znear;
   float     minRadius;
+  float     lod1Threshold;
+  float     lod2Threshold;
   } push;
 
 Instance pullInstance(uint i) {
@@ -198,9 +200,9 @@ void runCluster(const uint clusterId) {
   float depthMin = 1;
   if(!projectCluster(cluster, aabb, depthMin))
     return;
+  const vec2 px = (aabb.zw - aabb.xy)*vec2(scene.screenRes);
   if(push.minRadius>0 && cluster.instanceId!=0xFFFFFFFF) {
     // Props only a few pixels big, such as a distant town's; the level mesh itself stays, so nothing opens a hole
-    const vec2 px = (aabb.zw - aabb.xy)*vec2(scene.screenRes);
     if(max(px.x, px.y) < push.minRadius)
       return;
     }
@@ -224,11 +226,29 @@ void runCluster(const uint clusterId) {
   const uint commandId  = cluster.bucketId_commandId & 0xFFFF;
   const uint bucketId   = cluster.bucketId_commandId >> 16;
   const uint instanceId = cluster.instanceId;
-  const uint meshletId  = cluster.firstMeshlet;
+  uint       meshletId    = cluster.firstMeshlet;
+  int        meshletCount = cluster.meshletCount;
+
+  if(instanceId!=0xFFFFFFFF && push.lod1Threshold>0.0) {
+#if defined(MAIN_VIEW)
+    const float extent = max(px.x, px.y) / float(scene.screenRes.y);
+#else
+    const float dist   = max(distance(cluster.sphere.xyz, scene.camPos) - cluster.sphere.w, 1.0);
+    const float extent = (push.lod2Threshold>=1e8) ? 0.0 : (2.0 * cluster.sphere.w) / dist;
+#endif
+    if(extent < push.lod2Threshold && cluster.lod.w > 0) {
+      meshletId    = cluster.lod.z;
+      meshletCount = int(cluster.lod.w);
+      }
+    else if(extent < push.lod1Threshold && cluster.lod.y > 0) {
+      meshletId    = cluster.lod.x;
+      meshletCount = int(cluster.lod.y);
+      }
+    }
 
   uint writeOffset = cmd[commandId].writeOffset;
-  writeOffset      += atomicAdd(cmd[commandId].instanceCount, cluster.meshletCount);
-  for(int i=0; i<cluster.meshletCount; ++i)
+  writeOffset      += atomicAdd(cmd[commandId].instanceCount, meshletCount);
+  for(int i=0; i<meshletCount; ++i)
     payload[writeOffset+i] = uvec4(instanceId, meshletId+i, bucketId, 0);
   }
 

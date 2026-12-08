@@ -33,7 +33,7 @@ class PhysicVbo : public btTriangleIndexVertexArray {
     std::string_view        validateSectorName(std::string_view name) const;
 
   private:
-    PhysicVbo(const std::vector<Vertex>& v);
+    PhysicVbo(const std::vector<Vertex>& v, size_t count);
 
     void addSegment(size_t indexSize,size_t offset, zenkit::MaterialGroup material, const char* sector);
 

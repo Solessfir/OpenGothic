@@ -37,7 +37,8 @@ uint32_t DrawClusters::alloc(const PackedMesh::Cluster* cx, size_t firstMeshlet,
   return uint32_t(ret);
   }
 
-uint32_t DrawClusters::alloc(const Bucket& bucket, size_t firstMeshlet, size_t meshletCount, uint16_t bucketId, uint16_t commandId) {
+uint32_t DrawClusters::alloc(const Bucket& bucket, size_t firstMeshlet, size_t meshletCount,
+                             const StaticMesh::Lod* lod, uint16_t bucketId, uint16_t commandId) {
   const auto ret = implAlloc(1);
 
   Cluster& c = clusters[ret];
@@ -49,6 +50,12 @@ uint32_t DrawClusters::alloc(const Bucket& bucket, size_t firstMeshlet, size_t m
   c.firstMeshlet = uint32_t(firstMeshlet);
   c.meshletCount = uint32_t(meshletCount);
   c.instanceId   = uint32_t(-1);
+  if(lod!=nullptr) {
+    c.lod1First = lod[0].firstMeshlet;
+    c.lod1Count = lod[0].meshletCount;
+    c.lod2First = lod[1].firstMeshlet;
+    c.lod2Count = lod[1].meshletCount;
+    }
 
   clustersDurty.resize((clusters.size() + 32 - 1)/32);
   markClusters(ret, 1);

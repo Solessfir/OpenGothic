@@ -166,7 +166,7 @@ void PackedMesh::Meshlet::flush(std::vector<Vertex>& vertices,
   }
 
 void PackedMesh::Meshlet::flush(std::vector<Vertex>& vertices, std::vector<VertexA>& verticesA,
-                                std::vector<uint32_t>& indices, std::vector<uint8_t>& indices8,
+                                std::vector<uint32_t>* indices, std::vector<uint8_t>& indices8,
                                 std::vector<uint32_t>* verticesId,
                                 const std::vector<zenkit::Vec3>& vboList,
                                 const std::vector<zenkit::MeshWedge>& wedgeList,
@@ -177,8 +177,7 @@ void PackedMesh::Meshlet::flush(std::vector<Vertex>& vertices, std::vector<Verte
   auto& vbo = vboList;    // xyz
   auto& uv  = wedgeList;  // uv, normal
 
-  size_t vboSz  = 0;
-  size_t iboSz  = indices.size();
+  size_t vboSz = 0;
 
   if(skeletal==nullptr) {
     vboSz = vertices.size();
@@ -187,8 +186,6 @@ void PackedMesh::Meshlet::flush(std::vector<Vertex>& vertices, std::vector<Verte
     vboSz = verticesA.size();
     verticesA.resize(vboSz+MaxVert);
     }
-
-  indices.resize(iboSz + MaxInd);
 
   if(verticesId!=nullptr)
     verticesId->resize(vboSz+MaxVert);
@@ -242,12 +239,16 @@ void PackedMesh::Meshlet::flush(std::vector<Vertex>& vertices, std::vector<Verte
       }
     }
 
-  for(size_t i=0; i<indSz; ++i) {
-    indices[iboSz+i] = uint32_t(vboSz)+indexes[i];
-    }
-  for(size_t i=indSz; i<MaxInd; ++i) {
-    // padd with degenerated triangles
-    indices[iboSz+i] = uint32_t(vboSz+indSz/3);
+  if(indices!=nullptr) {
+    const size_t iboSz = indices->size();
+    indices->resize(iboSz + MaxInd);
+    for(size_t i=0; i<indSz; ++i) {
+      (*indices)[iboSz+i] = uint32_t(vboSz)+indexes[i];
+      }
+    for(size_t i=indSz; i<MaxInd; ++i) {
+      // padd with degenerated triangles
+      (*indices)[iboSz+i] = uint32_t(vboSz+indSz/3);
+      }
     }
 
   if(Shaders::options().doMeshShading || true) {
@@ -1309,6 +1310,41 @@ void PackedMesh::packMeshletsLnd(const zenkit::Mesh& mesh) {
     }
   }
 
+static void collapseSubMesh(const zenkit::SubMesh& sm, size_t numPos,
+                            std::vector<uint16_t>& wedgeLut,
+                            std::vector<zenkit::MeshTriangle>& outTris) {
+  const size_t wedgeCount = sm.wedges.size();
+  wedgeLut.resize(wedgeCount);
+  for(size_t w=0; w<wedgeCount; ++w) {
+    uint16_t cur = uint16_t(w);
+    for(uint32_t step=0; step<256 && cur<wedgeCount && sm.wedges[cur].index>=numPos; ++step) {
+      const uint16_t nxt = sm.wedge_map[cur];
+      if(nxt==0xFFFF || nxt>=wedgeCount || nxt==cur)
+        break;
+      cur = nxt;
+      }
+    wedgeLut[w] = cur;
+    }
+
+  outTris.clear();
+  outTris.reserve(sm.triangles.size());
+  for(const auto& tri : sm.triangles) {
+    if(tri.wedges[0]>=wedgeCount || tri.wedges[1]>=wedgeCount || tri.wedges[2]>=wedgeCount)
+      continue;
+    const uint16_t a = wedgeLut[tri.wedges[0]];
+    const uint16_t b = wedgeLut[tri.wedges[1]];
+    const uint16_t c = wedgeLut[tri.wedges[2]];
+    if(a==b || b==c || c==a)
+      continue;
+    const uint32_t pa = sm.wedges[a].index;
+    const uint32_t pb = sm.wedges[b].index;
+    const uint32_t pc = sm.wedges[c].index;
+    if(pa==pb || pb==pc || pc==pa)
+      continue;
+    outTris.push_back({{a, b, c}});
+    }
+  }
+
 void PackedMesh::packMeshletsObj(const zenkit::MultiResolutionMesh& mesh, PkgType type,
                                  const std::vector<SkeletalData>* skeletal) {
   auto* vId = (type==PK_VisualMorph) ? &verticesId : nullptr;
@@ -1319,6 +1355,9 @@ void PackedMesh::packMeshletsObj(const zenkit::MultiResolutionMesh& mesh, PkgTyp
   PrimitiveHeap heap;
   heap.reserve(maxTri);
   std::vector<bool> used(maxTri);
+
+  std::vector<size_t> prevTris(mesh.sub_meshes.size(), 0);
+  std::vector<size_t> prevMeshlets(mesh.sub_meshes.size(), 0);
 
   for(size_t mId=0; mId<mesh.sub_meshes.size(); ++mId) {
     auto& sm      = mesh.sub_meshes[mId];
@@ -1335,21 +1374,86 @@ void PackedMesh::packMeshletsObj(const zenkit::MultiResolutionMesh& mesh, PkgTyp
         }
       }
 
-    std::vector<Meshlet> meshlets = buildMeshlets(nullptr,&sm,heap,used);
+    ObjSubMesh objSm = {sm.triangles.data(), sm.triangles.size(), &sm.wedges};
+    std::vector<Meshlet> meshlets = buildMeshlets(nullptr,&objSm,heap,used);
     for(size_t i=0; i<meshlets.size(); ++i)
       meshlets[i].updateBounds(mesh);
 
     pack.iboOffset = indices.size();
     for(auto& i:meshlets)
-      i.flush(vertices,verticesA,indices,indices8,vId,mesh.positions,sm.wedges,skeletal);
+      i.flush(vertices,verticesA,&indices,indices8,vId,mesh.positions,sm.wedges,skeletal);
     pack.iboLength = indices.size() - pack.iboOffset;
 
+    prevTris[mId]     = sm.triangles.size();
+    prevMeshlets[mId] = pack.iboLength / MaxInd;
+
     //dbgUtilization(meshlets);
+    }
+
+  lod0Vertices = vertices.size();
+
+  if(type!=PK_Visual || mesh.positions.size()<32)
+    return;
+
+  static constexpr float  lodRatio[MaxLods]       = {0.55f, 0.30f};
+  static constexpr size_t lodMinSurvival[MaxLods] = {35, 20};
+  std::vector<uint16_t>             wedgeLut;
+  std::vector<zenkit::MeshTriangle> collapsedTris;
+
+  for(size_t lodIdx=0; lodIdx<MaxLods; ++lodIdx) {
+    const size_t numPos = std::max<size_t>(8, size_t(float(mesh.positions.size()) * lodRatio[lodIdx]));
+    if(numPos>=mesh.positions.size())
+      continue;
+
+    for(size_t mId=0; mId<mesh.sub_meshes.size(); ++mId) {
+      const auto& sm = mesh.sub_meshes[mId];
+      if(sm.triangles.empty() || sm.mat.dont_collapse || sm.wedge_map.size()!=sm.wedges.size())
+        continue;
+
+      collapseSubMesh(sm, numPos, wedgeLut, collapsedTris);
+      const size_t triCount = collapsedTris.size();
+      if(triCount==0 || triCount>=prevTris[mId])
+        continue;
+      if(triCount*100 < sm.triangles.size()*lodMinSurvival[lodIdx])
+        continue;
+      if(prevMeshlets[mId]<=1 && (prevTris[mId]-triCount<16 || triCount*4>prevTris[mId]*3))
+        continue;
+
+      heap.clear();
+      for(size_t i=0; i<triCount; ++i) {
+        const uint16_t* ibo = collapsedTris[i].wedges;
+        for(int x=0; x<3; ++x) {
+          const auto& wedge = sm.wedges[ibo[x]];
+          const auto  vert  = mkUInt64(wedge.index, ibo[x]);
+          heap.push_back(std::make_pair(vert, uint32_t(i*3)));
+          }
+        }
+
+      ObjSubMesh objSm = {collapsedTris.data(), triCount, &sm.wedges};
+      std::vector<Meshlet> meshlets = buildMeshlets(nullptr, &objSm, heap, used);
+      const size_t mCount = meshlets.size();
+      if(mCount==0 || mCount>prevMeshlets[mId])
+        continue;
+      if(mCount==prevMeshlets[mId] && (prevTris[mId]-triCount<16 || triCount*4>prevTris[mId]*3))
+        continue;
+
+      const uint32_t firstMeshlet = uint32_t(indices8.size() / (MaxPrim*4));
+      for(auto& m:meshlets)
+        m.flush(vertices, verticesA, nullptr, indices8, nullptr, mesh.positions, sm.wedges, skeletal);
+      const uint32_t flushed = uint32_t(indices8.size() / (MaxPrim*4) - firstMeshlet);
+      if(flushed==0)
+        continue;
+
+      subMeshes[mId].lod[lodIdx].firstMeshlet = firstMeshlet;
+      subMeshes[mId].lod[lodIdx].meshletCount = flushed;
+      prevTris[mId]     = triCount;
+      prevMeshlets[mId] = flushed;
+      }
     }
   }
 
 std::vector<PackedMesh::Meshlet> PackedMesh::buildMeshlets(const zenkit::Mesh* mesh,
-                                                           const zenkit::SubMesh* proto_mesh,
+                                                           const ObjSubMesh* proto_mesh,
                                                            PrimitiveHeap& heap, std::vector<bool>& used) {
   heap.sort();
   std::fill(used.begin(), used.end(), false);
@@ -1420,7 +1524,7 @@ std::vector<PackedMesh::Meshlet> PackedMesh::buildMeshlets(const zenkit::Mesh* m
   return meshlets;
   }
 
-bool PackedMesh::addTriangle(Meshlet& dest, const zenkit::Mesh* mesh, const zenkit::SubMesh* sm, size_t id) {
+bool PackedMesh::addTriangle(Meshlet& dest, const zenkit::Mesh* mesh, const ObjSubMesh* sm, size_t id) {
   if(mesh!=nullptr) {
     size_t id3  = id*3;
     auto&  ibo  = mesh->polygons.vertex_indices;
@@ -1433,9 +1537,10 @@ bool PackedMesh::addTriangle(Meshlet& dest, const zenkit::Mesh* mesh, const zenk
     }
 
   const uint16_t* feat = sm->triangles[id].wedges;
-  auto a = std::make_pair(sm->wedges[feat[0]].index, feat[0]);
-  auto b = std::make_pair(sm->wedges[feat[1]].index, feat[1]);
-  auto c = std::make_pair(sm->wedges[feat[2]].index, feat[2]);
+  auto& wedges = *sm->wedges;
+  auto a = std::make_pair(wedges[feat[0]].index, feat[0]);
+  auto b = std::make_pair(wedges[feat[1]].index, feat[1]);
+  auto c = std::make_pair(wedges[feat[2]].index, feat[2]);
   return dest.insert(a,b,c);
   }
 

@@ -200,7 +200,7 @@ void VisualObjects::updateRtAs(size_t id) {
 
 VisualObjects::Item VisualObjects::get(const StaticMesh& mesh, const Material& mat,
                                        size_t iboOff, size_t iboLen,
-                                       bool staticDraw) {
+                                       const StaticMesh::Lod* lod, bool staticDraw) {
   // return Item();
   // 64x64 meshlets
   assert(iboOff%PackedMesh::MaxInd==0);
@@ -224,7 +224,7 @@ VisualObjects::Item VisualObjects::get(const StaticMesh& mesh, const Material& m
   obj.iboLen    = uint32_t(iboLen);
   obj.bucketId  = bucketsMem.alloc(mat, mesh);
   obj.cmdId     = drawCmd.commandId(mat, obj.type, obj.bucketId.toInt());
-  obj.clusterId = clusterId(*obj.bucketId, iboOff/PackedMesh::MaxInd, iboLen/PackedMesh::MaxInd, obj.bucketId.toInt(), obj.cmdId);
+  obj.clusterId = clusterId(*obj.bucketId, iboOff/PackedMesh::MaxInd, iboLen/PackedMesh::MaxInd, lod, obj.bucketId.toInt(), obj.cmdId);
   obj.alpha     = mat.alpha;
   obj.timeShift = -scene.tickCount;
 
@@ -249,7 +249,7 @@ VisualObjects::Item VisualObjects::get(const StaticMesh& mesh, const Material& m
 
 VisualObjects::Item VisualObjects::get(const AnimMesh& mesh, const Material& mat,
                                        size_t iboOff, size_t iboLen,
-                                       const InstanceStorage::Id& anim) {
+                                       const StaticMesh::Lod* lod, const InstanceStorage::Id& anim) {
   // return Item();
   // 64x64 meshlets
   assert(iboOff%PackedMesh::MaxInd==0);
@@ -269,7 +269,7 @@ VisualObjects::Item VisualObjects::get(const AnimMesh& mesh, const Material& mat
   obj.iboLen    = uint32_t(iboLen);
   obj.bucketId  = bucketsMem.alloc(mat, mesh);
   obj.cmdId     = drawCmd.commandId(mat, obj.type, obj.bucketId.toInt());
-  obj.clusterId = clusterId(*obj.bucketId, iboOff/PackedMesh::MaxInd, iboLen/PackedMesh::MaxInd, obj.bucketId.toInt(), obj.cmdId);
+  obj.clusterId = clusterId(*obj.bucketId, iboOff/PackedMesh::MaxInd, iboLen/PackedMesh::MaxInd, lod, obj.bucketId.toInt(), obj.cmdId);
   obj.alpha     = mat.alpha;
   obj.timeShift = -scene.tickCount;
 
@@ -374,11 +374,12 @@ uint32_t VisualObjects::clusterId(const PackedMesh::Cluster* cx, size_t firstMes
   return uint32_t(ret);
   }
 
-uint32_t VisualObjects::clusterId(const DrawBuckets::Bucket& bucket, size_t firstMeshlet, size_t meshletCount, uint16_t bucketId, uint16_t commandId) {
+uint32_t VisualObjects::clusterId(const DrawBuckets::Bucket& bucket, size_t firstMeshlet, size_t meshletCount,
+                                  const StaticMesh::Lod* lod, uint16_t bucketId, uint16_t commandId) {
   if(commandId==uint16_t(-1))
     return uint32_t(-1);
 
-  const auto ret = clustersMem.alloc(bucket, firstMeshlet, meshletCount, bucketId, commandId);
+  const auto ret = clustersMem.alloc(bucket, firstMeshlet, meshletCount, lod, bucketId, commandId);
   drawCmd.addClusters(commandId, uint32_t(meshletCount));
   return uint32_t(ret);
   }
