@@ -638,7 +638,7 @@ void MainWindow::tickGamepad() {
     const float dtSec=float(dt)/1000.f;
     float yaw=float(look.x)*300.f/float(std::max(w(),1));
     float pitch=float(look.y)*220.f/float(std::max(h(),1));
-    const float sensitivity=Gothic::settingsGetF("GAME","mouseSensitivity")/0.5f;
+    const float sensitivity=std::max(0.1f,Gothic::settingsGetF("GAME","mouseSensitivity"))/0.5f;
     yaw*=sensitivity; pitch*=sensitivity;
     if(Gothic::settingsGetI("GAME","camLookaroundInverse")) pitch=-pitch;
     if(mobileUi.isLooking() || look!=Point()) touchLookIdle=0;
@@ -784,7 +784,7 @@ void MainWindow::tickGamepad() {
     player.setControllerMovement(move.x,move.y,camera->spin().y,
                                  controllerBindings.automaticWalk(raw.x,raw.y,true),options.movementTurnSpeed);
   const float dtSec=float(dt)/1000.f;
-  const float sensitivity=Gothic::settingsGetF("GAME","mouseSensitivity")/0.5f;
+  const float sensitivity=std::max(0.1f,Gothic::settingsGetF("GAME","mouseSensitivity"))/0.5f;
   const float inverse=Gothic::settingsGetI("GAME","camLookaroundInverse")?-1.f:1.f;
   const bool locked=player.lockedTarget()!=nullptr;
   // Lock owns horizontal tracking, but vertical look remains under player control.

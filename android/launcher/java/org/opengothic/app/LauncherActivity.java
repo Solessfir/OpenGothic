@@ -976,12 +976,7 @@ public final class LauncherActivity extends AppCompatActivity {
         LinearLayout group = menuGroup(groups);
         addMenuRow(group, popup, R.drawable.og_ic_news, R.string.og_whats_new, R.color.og_muted, R.color.og_text, this::showWhatsNew);
         group = menuGroup(groups);
-        addMenuRow(group, popup, R.drawable.og_ic_touch, R.string.og_controls, R.color.og_muted, R.color.og_text, this::showControls);
-        // The layout is saved with the installed games; with none there is nowhere to keep it
-        boolean anyInstalled = false;
-        for (Library.Game g : Library.GAMES) anyInstalled |= Library.installed(root, g);
-        if (anyInstalled)
-            addMenuRow(group, popup, R.drawable.og_ic_controls, R.string.og_pad_title, R.color.og_muted, R.color.og_text, () -> ControllerSetup.show(this, root, game(), lastPad));
+        addMenuRow(group, popup, R.drawable.og_ic_controls, R.string.og_controls, R.color.og_muted, R.color.og_text, () -> ControllerSetup.show(this, root, game(), lastPad));
         if (Library.installed(root, game()) && "Archolos".equals(game().folder) && !voiceChoices().isEmpty())
             addMenuRow(group, popup, R.drawable.og_ic_voice, R.string.og_voices, R.color.og_muted, R.color.og_text, this::showVoices);
         if (Library.installed(root, game()) && "Gothic2".equals(game().folder) && !GameFiles.classicMods(new File(root, game().folder)).isEmpty())
@@ -1153,48 +1148,6 @@ public final class LauncherActivity extends AppCompatActivity {
         int problem = Reports.problem(last);
         if (game == null || problem == 0) return;
         askReport(game, getString(problem, game.name));
-    }
-
-    /** The touch layout and the gestures the screen does not show. */
-    private void showControls() {
-        final float density = getResources().getDisplayMetrics().density;
-        final int pad = Math.round(20 * density);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(pad, 0, pad, pad);
-        ImageView layout = new ImageView(this);
-        layout.setImageResource(R.drawable.og_controls);
-        layout.setAdjustViewBounds(true);
-        layout.setContentDescription(getString(R.string.og_controls));
-        page.addView(layout);
-        int[][] sections = {
-            {R.string.og_controls_move_title, R.string.og_controls_move},
-            {R.string.og_controls_buttons_title, R.string.og_controls_buttons},
-            {R.string.og_controls_gestures_title, R.string.og_controls_gestures},
-            {R.string.og_controls_inventory_title, R.string.og_controls_inventory},
-            {R.string.og_controls_screens_title, R.string.og_controls_screens},
-            {R.string.og_controls_marvin_title, R.string.og_controls_marvin},
-        };
-        for (int[] section : sections) {
-            TextView title = new TextView(this);
-            title.setText(section[0]);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextSize(16);
-            title.setPadding(0, Math.round(16 * density), 0, Math.round(4 * density));
-            TextView body = new TextView(this);
-            body.setText(section[1]);
-            body.setTextSize(14);
-            body.setLineSpacing(0, 1.15f);
-            page.addView(title);
-            page.addView(body);
-        }
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(page);
-        new FocusDialog(this)
-                .setTitle(R.string.og_controls)
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
     }
 
     /**

@@ -97,7 +97,24 @@ final class ControllerSetup {
     // Sony's USB vendor; its pads are labelled with symbols instead of letters
     private static final int SONY = 0x054c;
     private boolean playStation;
+    private final boolean anyInstalled;
     private android.content.Context ctx;
+    private TextView deviceView;
+    private TextView mainTouchTab, mainGamepadTab;
+    private TextView subLayoutTab, subRebindTab;
+    private TextView resetButton;
+    private View touchPane, gamepadPane;
+    private View padLayoutPane, padRebindPane;
+    private View ctxPillBar;
+    private TextView[] ctxPills;
+    private GamepadDiagramView diagramView;
+    private boolean showingGamepad;
+    private boolean showingRebind;
+    private int diagramContext;
+    private static final String[] DIAGRAM_CONTEXTS = {"Gameplay", "ModernMelee", "ClassicMelee"};
+    private static final int[] DIAGRAM_CONTEXT_NAMES = {
+            R.string.og_pad_tab_gameplay, R.string.og_pad_tab_modern, R.string.og_pad_tab_classic
+    };
     private LinearLayout tabs;
     private TextView[] tabViews;
     private ScrollView tabScroll;
@@ -124,7 +141,13 @@ final class ControllerSetup {
         this.playStation = pad != null && pad.getVendorId() == SONY;
         this.defaults = load(activity.getResources().openRawResource(R.raw.og_gamepad_defaults));
         this.current = copy(defaults);
-        from = layoutSource(root, selected, null);
+        boolean installed = false;
+        if (root != null) {
+            for (Library.Game g : Library.GAMES) installed |= Library.installed(root, g);
+        }
+        this.anyInstalled = installed;
+        this.showingGamepad = pad != null;
+        this.from = root == null ? null : layoutSource(root, selected, null);
         File source = from == null ? null : file(from);
         if (source != null) {
             try {
@@ -234,92 +257,298 @@ final class ControllerSetup {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         ctx = dialog.getContext();
 
-        int pad = Math.round(20 * dp);
+        int pad = Math.round(18 * dp);
         LinearLayout page = new LinearLayout(ctx);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(pad, pad, pad, Math.round(12 * dp));
+        page.setPadding(pad, Math.round(14 * dp), pad, Math.round(12 * dp));
 
-        // Title and controller on the left, the buttons on the right so they never need scrolling to
+        // Unified header: Controls title + device badge on left, Touch | Gamepad switcher in center, Reset/OK on right
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout heading = new LinearLayout(ctx);
         heading.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text(activity.getString(R.string.og_pad_title), 20, R.color.og_text);
+        TextView title = text(activity.getString(R.string.og_controls), 20, R.color.og_text);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         heading.addView(title);
         String name = controllerName();
-        TextView device = text(name == null ? activity.getString(R.string.og_pad_none) : activity.getString(R.string.og_pad_connected, name), 13, R.color.og_muted);
-        device.setPadding(0, Math.round(4 * dp), 0, 0);
-        heading.addView(device);
+        deviceView = text(name == null ? activity.getString(R.string.og_pad_none) : activity.getString(R.string.og_pad_connected, name), 12, R.color.og_muted);
+        deviceView.setPadding(0, Math.round(2 * dp), 0, 0);
+        heading.addView(deviceView);
         header.addView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        header.addView(button(activity.getString(R.string.og_pad_reset_all), v -> resetAll()));
+
+        LinearLayout mainSeg = segmentedBox();
+        mainTouchTab = segButton(activity.getString(R.string.og_controls_tab_touch), v -> setMainTab(false));
+        mainGamepadTab = segButton(activity.getString(R.string.og_controls_tab_gamepad), v -> setMainTab(true));
+        mainSeg.addView(mainTouchTab);
+        mainSeg.addView(mainGamepadTab);
+        LinearLayout.LayoutParams segAt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        segAt.setMargins(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
+        header.addView(mainSeg, segAt);
+
+        resetButton = button(activity.getString(R.string.og_pad_reset_all), v -> resetAll());
+        header.addView(resetButton);
         header.addView(button(activity.getString(android.R.string.ok), v -> dialog.dismiss()));
         page.addView(header);
 
-        Switch swap = new Switch(ctx);
-        swap.setText(R.string.og_pad_swap_sticks);
-        swap.setTextColor(ContextCompat.getColor(activity, R.color.og_text));
-        swap.setChecked("RightStick".equals(value("Axes", "MovementStick")));
-        swap.setOnCheckedChangeListener((v, on) -> {
-            current.get("Axes").put("MovementStick", on ? "RightStick" : "LeftStick");
-            current.get("Axes").put("CameraStick", on ? "LeftStick" : "RightStick");
-            save("Axes", "MovementStick", "CameraStick");
-        });
-        // Same inset as the rows, so the focus ring does not sit on the text
-        swap.setPadding(Math.round(8 * dp), Math.round(6 * dp), Math.round(8 * dp), Math.round(6 * dp));
-        LauncherActivity.addFocusRings(swap);
-        LinearLayout.LayoutParams swapAt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        swapAt.setMargins(0, Math.round(8 * dp), 0, Math.round(8 * dp));
-        page.addView(swap, swapAt);
+        // ---- Touch tab ----
+        touchPane = buildTouchPane();
+        page.addView(touchPane, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        // Sections as a column of tabs on the left, the actions of the chosen one on the right
-        LinearLayout body = new LinearLayout(ctx);
-        tabs = new LinearLayout(ctx);
-        tabs.setOrientation(LinearLayout.VERTICAL);
-        tabViews = new TextView[SECTIONS.length];
-        for (int i = 0; i < SECTIONS.length; ++i) {
+        // ---- Gamepad tab (Layout diagram + Rebind) ----
+        LinearLayout gpRoot = new LinearLayout(ctx);
+        gpRoot.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout subBar = new LinearLayout(ctx);
+        subBar.setOrientation(LinearLayout.HORIZONTAL);
+        subBar.setGravity(Gravity.CENTER_VERTICAL);
+        subBar.setPadding(0, Math.round(10 * dp), 0, Math.round(8 * dp));
+        LinearLayout subSeg = segmentedBox();
+        subLayoutTab = segButton(activity.getString(R.string.og_controls_view_layout), v -> setPadView(false));
+        subRebindTab = segButton(activity.getString(R.string.og_controls_view_rebind), v -> setPadView(true));
+        subSeg.addView(subLayoutTab);
+        subSeg.addView(subRebindTab);
+        subBar.addView(subSeg);
+
+        LinearLayout pills = new LinearLayout(ctx);
+        pills.setOrientation(LinearLayout.HORIZONTAL);
+        pills.setGravity(Gravity.CENTER_VERTICAL);
+        pills.setPadding(Math.round(12 * dp), 0, 0, 0);
+        ctxPills = new TextView[DIAGRAM_CONTEXTS.length];
+        for (int i = 0; i < DIAGRAM_CONTEXTS.length; ++i) {
             final int at = i;
-            TextView t = text(activity.getString(SECTION_NAMES[i]), 15, R.color.og_muted);
-            t.setPadding(Math.round(14 * dp), Math.round(8 * dp), Math.round(14 * dp), Math.round(8 * dp));
-            t.setFocusable(true);
-            t.setId(View.generateViewId());
-            t.setOnClickListener(v -> selectTab(at, true));
-            // Moving through the tabs with the D-pad shows each one right away
-            t.setOnFocusChangeListener((v, focused) -> {
-                if (focused && at != tab) selectTab(at, false);
-            });
-            LauncherActivity.addFocusRings(t);
-            tabs.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            tabViews[i] = t;
+            TextView p = segButton(activity.getString(DIAGRAM_CONTEXT_NAMES[i]), v -> setDiagramContext(at));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, Math.round(6 * dp), 0);
+            pills.addView(p, lp);
+            ctxPills[i] = p;
         }
-        tabScroll = new ScrollView(ctx);
-        tabScroll.addView(tabs);
-        body.addView(tabScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View line = new View(ctx);
-        line.setBackgroundColor(ContextCompat.getColor(activity, R.color.og_border_soft));
-        LinearLayout.LayoutParams lineAt = new LinearLayout.LayoutParams(Math.max(1, Math.round(dp)), ViewGroup.LayoutParams.MATCH_PARENT);
-        lineAt.setMargins(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
-        body.addView(line, lineAt);
-        rows = new LinearLayout(ctx);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(ctx);
-        scroll.addView(rows);
-        body.addView(scroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        page.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        ctxPillBar = pills;
+        subBar.addView(pills);
+        gpRoot.addView(subBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        hint = text("", 12, R.color.og_muted);
-        setIcons(hint, names(activity.getString(R.string.og_pad_hint)));
-        hint.setPadding(0, Math.round(8 * dp), 0, 0);
-        page.addView(hint);
+        // Sub-view 1: Live dynamic Gamepad diagram + tip bar
+        LinearLayout layoutBox = new LinearLayout(ctx);
+        layoutBox.setOrientation(LinearLayout.VERTICAL);
+        diagramView = new GamepadDiagramView(ctx);
+        layoutBox.addView(diagramView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout padTip = tipBar(activity.getString(R.string.og_controls_gamepad_tip));
+        TextView customBtn = button(activity.getString(R.string.og_controls_customize_buttons), v -> setPadView(true));
+        customBtn.setTextColor(ContextCompat.getColor(activity, R.color.og_accent));
+        padTip.addView(customBtn);
+        layoutBox.addView(padTip);
+        ScrollView layoutScroll = new ScrollView(ctx);
+        layoutScroll.addView(layoutBox);
+        padLayoutPane = layoutScroll;
+        gpRoot.addView(padLayoutPane, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        // Sub-view 2: Rebind
+        LinearLayout rebindBox = new LinearLayout(ctx);
+        rebindBox.setOrientation(LinearLayout.VERTICAL);
+        if (!anyInstalled) {
+            TextView note = text(activity.getString(R.string.og_pad_install_first), 14, R.color.og_muted);
+            note.setGravity(Gravity.CENTER);
+            note.setPadding(Math.round(24 * dp), Math.round(36 * dp), Math.round(24 * dp), Math.round(36 * dp));
+            rebindBox.addView(note, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            Switch swap = new Switch(ctx);
+            swap.setText(R.string.og_pad_swap_sticks);
+            swap.setTextColor(ContextCompat.getColor(activity, R.color.og_text));
+            swap.setChecked("RightStick".equals(value("Axes", "MovementStick")));
+            swap.setOnCheckedChangeListener((v, on) -> {
+                current.get("Axes").put("MovementStick", on ? "RightStick" : "LeftStick");
+                current.get("Axes").put("CameraStick", on ? "LeftStick" : "RightStick");
+                save("Axes", "MovementStick", "CameraStick");
+                refreshDiagram();
+            });
+            swap.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
+            LauncherActivity.addFocusRings(swap);
+            LinearLayout.LayoutParams swapAt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            swapAt.setMargins(0, 0, 0, Math.round(6 * dp));
+            rebindBox.addView(swap, swapAt);
+
+            LinearLayout body = new LinearLayout(ctx);
+            tabs = new LinearLayout(ctx);
+            tabs.setOrientation(LinearLayout.VERTICAL);
+            tabViews = new TextView[SECTIONS.length];
+            for (int i = 0; i < SECTIONS.length; ++i) {
+                final int at = i;
+                TextView t = text(activity.getString(SECTION_NAMES[i]), 15, R.color.og_muted);
+                t.setPadding(Math.round(14 * dp), Math.round(8 * dp), Math.round(14 * dp), Math.round(8 * dp));
+                t.setFocusable(true);
+                t.setId(View.generateViewId());
+                t.setOnClickListener(v -> selectTab(at, true));
+                t.setOnFocusChangeListener((v, focused) -> {
+                    if (focused && at != tab) selectTab(at, false);
+                });
+                LauncherActivity.addFocusRings(t);
+                tabs.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                tabViews[i] = t;
+            }
+            tabScroll = new ScrollView(ctx);
+            tabScroll.addView(tabs);
+            body.addView(tabScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            View line = new View(ctx);
+            line.setBackgroundColor(ContextCompat.getColor(activity, R.color.og_border_soft));
+            LinearLayout.LayoutParams lineAt = new LinearLayout.LayoutParams(Math.max(1, Math.round(dp)), ViewGroup.LayoutParams.MATCH_PARENT);
+            lineAt.setMargins(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
+            body.addView(line, lineAt);
+            rows = new LinearLayout(ctx);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            ScrollView scroll = new ScrollView(ctx);
+            scroll.addView(rows);
+            body.addView(scroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+            rebindBox.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+            hint = text("", 12, R.color.og_muted);
+            setIcons(hint, names(activity.getString(R.string.og_pad_hint)));
+            hint.setPadding(0, Math.round(8 * dp), 0, 0);
+            rebindBox.addView(hint);
+        }
+        padRebindPane = rebindBox;
+        gpRoot.addView(padRebindPane, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        gamepadPane = gpRoot;
+        page.addView(gamepadPane, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         dialog.setContentView(page);
         dialog.setOnDismissListener(d -> handler.removeCallbacks(captureTimeout));
         dialog.show();
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setLayout(Math.round(Math.min(activity.getResources().getDisplayMetrics().widthPixels - 32 * dp, 820 * dp)),
-                    Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.9f));
+            dialog.getWindow().setLayout(Math.round(Math.min(activity.getResources().getDisplayMetrics().widthPixels - 24 * dp, 880 * dp)),
+                    Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.92f));
         }
-        selectTab(0, true);
+        if (anyInstalled) selectTab(0, false);
+        setDiagramContext(0);
+        setPadView(false);
+        setMainTab(showingGamepad);
+    }
+
+    private View buildTouchPane() {
+        LinearLayout content = new LinearLayout(ctx);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, Math.round(10 * dp), 0, Math.round(10 * dp));
+        TouchDiagramView touchDiagram = new TouchDiagramView(ctx);
+        content.addView(touchDiagram, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(tipBar(activity.getString(R.string.og_controls_touch_tip)));
+
+        int[][] sections = {
+            {R.string.og_controls_move_title, R.string.og_controls_move},
+            {R.string.og_controls_buttons_title, R.string.og_controls_buttons},
+            {R.string.og_controls_gestures_title, R.string.og_controls_gestures},
+            {R.string.og_controls_inventory_title, R.string.og_controls_inventory},
+            {R.string.og_controls_screens_title, R.string.og_controls_screens},
+            {R.string.og_controls_marvin_title, R.string.og_controls_marvin},
+        };
+        for (int[] section : sections) {
+            TextView heading = text(activity.getString(section[0]), 15, R.color.og_text);
+            heading.setTypeface(Typeface.DEFAULT_BOLD);
+            heading.setPadding(0, Math.round(14 * dp), 0, Math.round(4 * dp));
+            TextView body = new TextView(ctx);
+            body.setText(section[1]);
+            body.setTextSize(13.5f);
+            body.setTextColor(ContextCompat.getColor(activity, R.color.og_soft));
+            body.setLineSpacing(0, 1.18f);
+            content.addView(heading);
+            content.addView(body);
+        }
+        ScrollView scroll = new ScrollView(ctx);
+        scroll.addView(content);
+        return scroll;
+    }
+
+    private LinearLayout segmentedBox() {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setPadding(Math.round(3 * dp), Math.round(3 * dp), Math.round(3 * dp), Math.round(3 * dp));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(9 * dp);
+        bg.setColor(ContextCompat.getColor(activity, R.color.og_ground));
+        bg.setStroke(Math.max(1, Math.round(dp)), ContextCompat.getColor(activity, R.color.og_border));
+        box.setBackground(bg);
+        return box;
+    }
+
+    private TextView segButton(String label, View.OnClickListener click) {
+        TextView v = text(label, 13, R.color.og_muted);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setPadding(Math.round(14 * dp), Math.round(7 * dp), Math.round(14 * dp), Math.round(7 * dp));
+        v.setFocusable(true);
+        v.setOnClickListener(click);
+        LauncherActivity.addFocusRings(v);
+        return v;
+    }
+
+    private void styleSeg(TextView v, boolean active, boolean pill) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius((pill ? 16 : 6) * dp);
+        if (active) {
+            bg.setColor(ContextCompat.getColor(activity, pill ? R.color.og_selected : R.color.og_accent));
+            if (pill) bg.setStroke(Math.max(1, Math.round(dp)), ContextCompat.getColor(activity, R.color.og_accent));
+            v.setTextColor(ContextCompat.getColor(activity, pill ? R.color.og_accent : R.color.og_on_primary));
+        } else {
+            bg.setColor(pill ? ContextCompat.getColor(activity, R.color.og_surface) : android.graphics.Color.TRANSPARENT);
+            if (pill) bg.setStroke(Math.max(1, Math.round(dp)), ContextCompat.getColor(activity, R.color.og_border_soft));
+            v.setTextColor(ContextCompat.getColor(activity, R.color.og_muted));
+        }
+        v.setBackground(bg);
+    }
+
+    private LinearLayout tipBar(String message) {
+        LinearLayout bar = new LinearLayout(ctx);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(Math.round(12 * dp), Math.round(9 * dp), Math.round(12 * dp), Math.round(9 * dp));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(8 * dp);
+        bg.setColor(ContextCompat.getColor(activity, R.color.og_surface));
+        bg.setStroke(Math.max(1, Math.round(dp)), ContextCompat.getColor(activity, R.color.og_border_soft));
+        bar.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, Math.round(10 * dp), 0, Math.round(4 * dp));
+        bar.setLayoutParams(lp);
+        TextView msg = text(message, 13, R.color.og_soft);
+        msg.setLineSpacing(0, 1.15f);
+        bar.addView(msg, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return bar;
+    }
+
+    private void setMainTab(boolean gamepad) {
+        showingGamepad = gamepad;
+        styleSeg(mainTouchTab, !gamepad, false);
+        styleSeg(mainGamepadTab, gamepad, false);
+        touchPane.setVisibility(gamepad ? View.GONE : View.VISIBLE);
+        gamepadPane.setVisibility(gamepad ? View.VISIBLE : View.GONE);
+        deviceView.setVisibility(gamepad ? View.VISIBLE : View.GONE);
+        updateHeaderActions();
+        if (gamepad && !showingRebind) refreshDiagram();
+    }
+
+    private void setPadView(boolean rebind) {
+        showingRebind = rebind;
+        styleSeg(subLayoutTab, !rebind, false);
+        styleSeg(subRebindTab, rebind, false);
+        padLayoutPane.setVisibility(rebind ? View.GONE : View.VISIBLE);
+        padRebindPane.setVisibility(rebind ? View.VISIBLE : View.GONE);
+        ctxPillBar.setVisibility(rebind ? View.GONE : View.VISIBLE);
+        updateHeaderActions();
+        if (!rebind) refreshDiagram();
+        else if (anyInstalled && rows != null && rows.getChildCount() > 0) rows.getChildAt(0).requestFocus();
+    }
+
+    private void setDiagramContext(int index) {
+        diagramContext = (index + DIAGRAM_CONTEXTS.length) % DIAGRAM_CONTEXTS.length;
+        for (int i = 0; i < ctxPills.length; ++i)
+            styleSeg(ctxPills[i], i == diagramContext, true);
+        refreshDiagram();
+    }
+
+    private void updateHeaderActions() {
+        resetButton.setVisibility(showingGamepad && showingRebind && anyInstalled ? View.VISIBLE : View.GONE);
+    }
+
+    private void refreshDiagram() {
+        if (diagramView != null)
+            diagramView.setData(current, DIAGRAM_CONTEXTS[diagramContext], playStation, this::label);
     }
 
     private void selectTab(int index, boolean focusRows) {
@@ -434,12 +663,24 @@ final class ControllerSetup {
         if (event.getAction() != KeyEvent.ACTION_DOWN || name == null) return false;
         switch (name) {
             // One tab per press: a held shoulder button would otherwise race through them at key-repeat speed
-            case "LB": if (event.getRepeatCount() == 0) selectTab(tab - 1, true); return true;
-            case "RB": if (event.getRepeatCount() == 0) selectTab(tab + 1, true); return true;
+            case "LB":
+                if (event.getRepeatCount() == 0) {
+                    if (!showingGamepad) setMainTab(true);
+                    else if (!showingRebind) setDiagramContext(diagramContext - 1);
+                    else if (anyInstalled) selectTab(tab - 1, true);
+                }
+                return true;
+            case "RB":
+                if (event.getRepeatCount() == 0) {
+                    if (!showingGamepad) setMainTab(true);
+                    else if (!showingRebind) setDiagramContext(diagramContext + 1);
+                    else if (anyInstalled) selectTab(tab + 1, true);
+                }
+                return true;
             case "Menu": dialog.dismiss(); return true;
             case "X":
             case "Y": {
-                if (event.getRepeatCount() != 0) return true;
+                if (event.getRepeatCount() != 0 || !showingGamepad || !showingRebind || !anyInstalled) return true;
                 View focused = dialog.getCurrentFocus();
                 if (focused == null || !(focused.getTag() instanceof String)) return true;
                 String key = (String) focused.getTag();
@@ -486,9 +727,11 @@ final class ControllerSetup {
     private void followLabels(InputDevice device) {
         if (!device.supportsSource(InputDevice.SOURCE_GAMEPAD) || (device.getVendorId() == SONY) == playStation) return;
         playStation = !playStation;
-        setIcons(hint, names(activity.getString(R.string.og_pad_hint)));
+        if (hint != null) setIcons(hint, names(activity.getString(R.string.og_pad_hint)));
         View focused = dialog.getCurrentFocus();
-        if (captureKey == null) showRows(focused != null && focused.getTag() instanceof String ? (String) focused.getTag() : null);
+        if (anyInstalled && rows != null && captureKey == null)
+            showRows(focused != null && focused.getTag() instanceof String ? (String) focused.getTag() : null);
+        refreshDiagram();
     }
 
     // Only what the hat itself pressed: a D-pad that sends key events must not be released by a motion event
@@ -582,6 +825,7 @@ final class ControllerSetup {
         current.get(section).put(key, binding);
         save(section);
         showRows(key);
+        refreshDiagram();
     }
 
     private static List<String> choices(String value) {
