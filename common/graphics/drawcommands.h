@@ -41,6 +41,7 @@ class DrawCommands {
       bool                           isTextureInShadowPass() const;
       bool                           isBindless() const;
       bool                           isMeshShader() const;
+      bool                           isIndexedMeshlet() const;
       };
 
     DrawCommands(VisualObjects& owner, DrawBuckets& buckets, DrawClusters& clusters, const SceneGlobals& scene);
@@ -55,6 +56,7 @@ class DrawCommands {
 
     void     visibilityPass(Tempest::Encoder<Tempest::CommandBuffer>& cmd, int pass);
     void     visibilityVsm(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
+    void     prepareShadow(Tempest::Encoder<Tempest::CommandBuffer>& cmd, int layer, uint8_t types = AllTypes);
 
     void     drawHiZ(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
     // Bits of Type; the level mesh and static objects never move, so a shadow map can keep them
@@ -109,15 +111,29 @@ class DrawCommands {
       uint32_t firstVertex   = 0;
       uint32_t firstInstance = 0;
       uint32_t writeOffset   = 0;
+      uint32_t filterBits    = 0;
       };
+    static_assert(sizeof(IndirectCmd)==24);
+
+    struct IndexedIndirectCmd {
+      uint32_t indexCount    = 0;
+      uint32_t instanceCount = 1;
+      uint32_t firstIndex    = 0;
+      int32_t  vertexOffset  = 0;
+      uint32_t firstInstance = 0;
+      uint32_t maxIndexCount = 0;
+      };
+    static_assert(sizeof(IndexedIndirectCmd)==24);
 
     struct View {
       SceneGlobals::VisCamera viewport = SceneGlobals::V_Main;
-      Tempest::StorageBuffer  visClusters, indirectCmd;
+      Tempest::StorageBuffer  visClusters, indirectCmd, indexedCmd;
       Tempest::StorageBuffer  vsmClusters;
       };
 
     bool                     isViewEnabled(SceneGlobals::VisCamera v) const;
+    void                     prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd, SceneGlobals::VisCamera viewId,
+                                            uint32_t alphaMask, uint8_t types);
 
     void                     setBindings(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const DrawCmd& cx, SceneGlobals::VisCamera viewId);
 
@@ -131,6 +147,8 @@ class DrawCommands {
     std::vector<DrawCmd*>    ord;
     bool                     cmdDurtyBit = false;
     View                     views[SceneGlobals::V_Count];
+    Tempest::StorageBuffer   visIndicesMain;
+    Tempest::StorageBuffer   visIndicesAux;
 
     const bool               vsmSupported;
     Tempest::StorageBuffer   vsmIndirectCmd;

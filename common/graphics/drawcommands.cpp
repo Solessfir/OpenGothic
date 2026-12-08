@@ -48,6 +48,10 @@ bool DrawCommands::DrawCmd::isMeshShader() const {
   return true;
   }
 
+bool DrawCommands::DrawCmd::isIndexedMeshlet() const {
+  return !isMeshShader() && isBindless();
+  }
+
 
 DrawCommands::DrawCommands(VisualObjects& owner, DrawBuckets& buckets, DrawClusters& clusters, const SceneGlobals& scene)
     : owner(owner), buckets(buckets), clusters(clusters), scene(scene), vsmSupported(Shaders::isVsmSupported()) {
@@ -89,30 +93,37 @@ void DrawCommands::setBindings(Tempest::Encoder<CommandBuffer>& cmd, const DrawC
   if(v==SceneGlobals::V_Main)
     cmd.setBinding(L_InstPrev, owner.instanceSsboPrev());
 
+  const bool bindIbo = !cx.isIndexedMeshlet() || v==SceneGlobals::V_Vsm;
   if(cx.isBindless()) {
     if(cx.type==Landscape) {
-      cmd.setBinding(L_Ibo, buckets.landscapeIbo());
+      if(bindIbo)
+        cmd.setBinding(L_Ibo, buckets.landscapeIbo());
       cmd.setBinding(L_Vbo, buckets.landscapeVbo());
       }
     else if(cx.type==Static || cx.type==Movable) {
-      cmd.setBinding(L_Ibo, buckets.megaStaticIbo());
+      if(bindIbo)
+        cmd.setBinding(L_Ibo, buckets.megaStaticIbo());
       cmd.setBinding(L_Vbo, buckets.megaStaticVbo());
       }
     else if(cx.type==Animated) {
-      cmd.setBinding(L_Ibo, buckets.megaAnimIbo());
+      if(bindIbo)
+        cmd.setBinding(L_Ibo, buckets.megaAnimIbo());
       cmd.setBinding(L_Vbo, buckets.megaAnimVbo());
       }
     else {
-      cmd.setBinding(L_Ibo, buckets.ibo());
+      if(bindIbo)
+        cmd.setBinding(L_Ibo, buckets.ibo());
       cmd.setBinding(L_Vbo, buckets.vbo());
       }
     }
   else if(bx.staticMesh!=nullptr) {
-    cmd.setBinding(L_Ibo, bx.staticMesh->ibo8);
+    if(bindIbo)
+      cmd.setBinding(L_Ibo, bx.staticMesh->ibo8);
     cmd.setBinding(L_Vbo, bx.staticMesh->vbo);
     }
   else {
-    cmd.setBinding(L_Ibo, bx.animMesh->ibo8);
+    if(bindIbo)
+      cmd.setBinding(L_Ibo, bx.animMesh->ibo8);
     cmd.setBinding(L_Vbo, bx.animMesh->vbo);
     }
 
@@ -204,8 +215,11 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
   for(auto& v:views) {
     if(isViewEnabled(v.viewport)) {
       cmdChg |= (v.indirectCmd.byteSize() != sizeof(IndirectCmd)*cmd.size());
+      if(v.viewport!=SceneGlobals::V_Vsm)
+        cmdChg |= (v.indexedCmd.byteSize() != sizeof(IndexedIndirectCmd)*cmd.size());
       } else {
       Resources::recycle(std::move(v.indirectCmd));
+      Resources::recycle(std::move(v.indexedCmd));
       Resources::recycle(std::move(v.visClusters));
       Resources::recycle(std::move(v.vsmClusters));
       }
@@ -239,18 +253,27 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
 
   std::vector<IndirectCmd> cx(cmd.size());
   for(size_t i=0; i<cmd.size(); ++i) {
-    auto mesh = cmd[i].isMeshShader();
+    const bool indirectDispatch = cmd[i].isMeshShader() || cmd[i].isIndexedMeshlet();
 
     cx[i].vertexCount   = PackedMesh::MaxInd;
     cx[i].writeOffset   = cmd[i].firstPayload;
-    cx[i].firstVertex   = mesh ? 1 : 0;
-    cx[i].firstInstance = mesh ? 1 : 0;
+    cx[i].firstVertex   = indirectDispatch ? 1 : 0;
+    cx[i].firstInstance = indirectDispatch ? 1 : 0;
+    cx[i].filterBits    = (1u << cmd[i].type) | (1u << (8u + uint32_t(cmd[i].alpha))) |
+                          (cmd[i].isIndexedMeshlet() ? 0x10000u : 0u);
     }
 
   auto& device = Resources::device();
   for(auto& v:views) {
     if(!isViewEnabled(v.viewport))
       continue;
+    if(v.viewport==SceneGlobals::V_Vsm) {
+      for(size_t i=0; i<cmd.size(); ++i) {
+        const bool mesh = cmd[i].isMeshShader();
+        cx[i].firstVertex   = mesh ? 1 : 0;
+        cx[i].firstInstance = mesh ? 1 : 0;
+        }
+      }
     if(v.indirectCmd.byteSize() != sizeof(IndirectCmd)*cmd.size()) {
       Resources::recycle(std::move(v.indirectCmd));
       v.indirectCmd = device.ssbo(cx.data(), sizeof(IndirectCmd)*cx.size());
@@ -264,6 +287,17 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
       enc.dispatchThreads(staging.byteSize()/sizeof(uint32_t));
 
       Resources::recycle(std::move(staging));
+      }
+    if(v.viewport==SceneGlobals::V_Vsm) {
+      for(size_t i=0; i<cmd.size(); ++i) {
+        const bool indirectDispatch = cmd[i].isMeshShader() || cmd[i].isIndexedMeshlet();
+        cx[i].firstVertex   = indirectDispatch ? 1 : 0;
+        cx[i].firstInstance = indirectDispatch ? 1 : 0;
+        }
+      }
+    else if(v.indexedCmd.byteSize() != sizeof(IndexedIndirectCmd)*cmd.size()) {
+      Resources::recycle(std::move(v.indexedCmd));
+      v.indexedCmd = device.ssbo(Tempest::Uninitialized, sizeof(IndexedIndirectCmd)*cmd.size());
       }
     }
   }
@@ -364,6 +398,95 @@ void DrawCommands::visibilityPass(Encoder<CommandBuffer>& cmd, int pass) {
     cmd.setPushData(push);
     cmd.setPipeline(*pso);
     cmd.dispatchThreads(push.meshletCount);
+    }
+
+  if(pass==0) {
+    prepareIndexed(cmd, SceneGlobals::V_HiZ, (1u<<Material::Solid) | (1u<<Material::AlphaTest), StaticTypes);
+    }
+  else {
+    prepareIndexed(cmd, SceneGlobals::V_Main, 0xFFFFu, AllTypes);
+    }
+  }
+
+void DrawCommands::prepareShadow(Tempest::Encoder<Tempest::CommandBuffer>& cmd, int layer, uint8_t types) {
+  const auto viewId = SceneGlobals::VisCamera(SceneGlobals::V_Shadow0 + layer);
+  prepareIndexed(cmd, viewId, (1u<<Material::Solid) | (1u<<Material::AlphaTest), types);
+  }
+
+void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd, SceneGlobals::VisCamera viewId,
+                                  uint32_t alphaMask, uint8_t types) {
+  if(this->cmd.empty() || !isViewEnabled(viewId) || viewId==SceneGlobals::V_Vsm)
+    return;
+
+  bool anyIndexed = false;
+  for(const auto& cx : this->cmd) {
+    if(cx.maxPayload==0 || !cx.isIndexedMeshlet())
+      continue;
+    if((types & (1u<<cx.type))==0 || (alphaMask & (1u<<cx.alpha))==0)
+      continue;
+    anyIndexed = true;
+    break;
+    }
+  if(!anyIndexed)
+    return;
+
+  auto& view   = views[viewId];
+  auto& visIdx = (viewId==SceneGlobals::V_Main) ? visIndicesMain : visIndicesAux;
+  const size_t maxIndices = std::min<size_t>(std::max<size_t>(maxPayload, 1) * PackedMesh::MaxInd, 4u * 1024u * 1024u);
+  usesSsbo(visIdx, maxIndices * sizeof(uint32_t));
+
+  cmd.setFramebuffer({});
+  {
+    struct PrefixPush {
+      uint32_t cmdCount;
+      uint32_t maxIndices;
+      uint32_t typeMask;
+      uint32_t alphaMask;
+      } ppush = { uint32_t(this->cmd.size()), uint32_t(maxIndices), types, alphaMask };
+    cmd.setBinding(0, view.indirectCmd);
+    cmd.setBinding(1, view.indexedCmd);
+    cmd.setPushData(ppush);
+    cmd.setPipeline(Shaders::inst().clusterPrefix);
+    cmd.dispatch(1);
+  }
+
+  for(size_t id=0; id<this->cmd.size(); ++id) {
+    const auto& cx = this->cmd[id];
+    if(cx.maxPayload==0 || !cx.isIndexedMeshlet())
+      continue;
+    if((types & (1u<<cx.type))==0 || (alphaMask & (1u<<cx.alpha))==0)
+      continue;
+    if(viewId==SceneGlobals::V_HiZ && cx.pHiZ==nullptr)
+      continue;
+    if((viewId==SceneGlobals::V_Shadow0 || viewId==SceneGlobals::V_Shadow1) && cx.pShadow==nullptr)
+      continue;
+    if(viewId==SceneGlobals::V_Main && cx.pMain==nullptr)
+      continue;
+
+    const bool bindlessMorph = (cx.type==Morph);
+    const bool useBase       = (cx.type==Static || cx.type==Movable || cx.type==Animated);
+
+    cmd.setBinding(0, view.visClusters);
+    cmd.setBinding(1, buckets.ssbo());
+    if(cx.type==Landscape)
+      cmd.setBinding(2, buckets.landscapeIbo());
+    else if(cx.type==Static || cx.type==Movable)
+      cmd.setBinding(2, buckets.megaStaticIbo());
+    else if(cx.type==Animated)
+      cmd.setBinding(2, buckets.megaAnimIbo());
+    else
+      cmd.setBinding(2, buckets.ibo());
+    cmd.setBinding(3, visIdx);
+    cmd.setBinding(4, view.indexedCmd);
+
+    struct ExpandPush {
+      uint32_t firstMeshlet;
+      uint32_t commandId;
+      uint32_t useMeshletBase;
+      } epush = { cx.firstPayload, uint32_t(id), useBase ? 1u : 0u };
+    cmd.setPushData(epush);
+    cmd.setPipeline(bindlessMorph ? Shaders::inst().expandIndicesBindless : Shaders::inst().expandIndices);
+    cmd.dispatchIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t));
     }
   }
 
@@ -482,7 +605,10 @@ void DrawCommands::drawHiZ(Tempest::Encoder<Tempest::CommandBuffer>& cmd) {
     cmd.setPushData(push);
     cmd.setPipeline(*cx.pHiZ);
     if(cx.isMeshShader())
-      cmd.dispatchMeshIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t)); else
+      cmd.dispatchMeshIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t));
+    else if(cx.isIndexedMeshlet())
+      cmd.drawIndexedIndirect(visIndicesAux, view.indexedCmd, sizeof(IndexedIndirectCmd)*id);
+    else
       cmd.drawIndirect(view.indirectCmd, sizeof(IndirectCmd)*id);
     }
   }
@@ -532,7 +658,11 @@ void DrawCommands::drawCommon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, Sce
     cmd.setPushData(push);
     cmd.setPipeline(*pso);
     if(cx.isMeshShader())
-      cmd.dispatchMeshIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t)); else
+      cmd.dispatchMeshIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t));
+    else if(cx.isIndexedMeshlet())
+      cmd.drawIndexedIndirect(viewId==SceneGlobals::V_Main ? visIndicesMain : visIndicesAux,
+                              view.indexedCmd, sizeof(IndexedIndirectCmd)*id);
+    else
       cmd.drawIndirect(view.indirectCmd, sizeof(IndirectCmd)*id);
     }
   }

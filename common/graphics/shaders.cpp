@@ -220,6 +220,10 @@ void Shaders::compileShaders() noexcept {
   stash     = postEffect("stash");
 
   clusterInit         = computeShader("cluster_init.comp.sprv");
+  clusterPrefix       = computeShader("cluster_prefix.comp.sprv");
+  expandIndices       = computeShader("expand_indices.comp.sprv");
+  if(opts.doBindless)
+    expandIndicesBindless = computeShader("expand_indices_bindless.comp.sprv");
   clusterPatch        = computeShader("cluster_patch.comp.sprv");
   visibilityPassSh    = computeShader("visibility_pass.comp.sprv");
   visibilityPassHiZ   = computeShader("visibility_pass_hiz.comp.sprv");

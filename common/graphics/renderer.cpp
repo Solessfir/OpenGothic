@@ -2092,6 +2092,7 @@ void Renderer::drawShadowMap(Encoder<CommandBuffer>& cmd, uint8_t fId, WorldView
           }
       if(!same) {
         cmd.setDebugMarker("ShadowMap #1 static");
+        view.prepareShadow(cmd, i, DrawCommands::StaticTypes);
         cmd.setFramebuffer({}, {farStatic.depth, 0.f, Tempest::Preserve});
         view.drawShadow(cmd,fId,i,DrawCommands::StaticTypes);
         farStatic.matrix   = shadowMatrix[1];
@@ -2099,6 +2100,7 @@ void Renderer::drawShadowMap(Encoder<CommandBuffer>& cmd, uint8_t fId, WorldView
         farStatic.valid    = true;
         }
       cmd.setDebugMarker(string_frm("ShadowMap #",i));
+      view.prepareShadow(cmd, i, uint8_t(~DrawCommands::StaticTypes));
       // every texel is written by the copy
       cmd.setFramebuffer({}, {shadowMap[i], Tempest::Discard, Tempest::Preserve});
       cmd.setBinding(0, farStatic.depth, Sampler::nearest());
@@ -2109,6 +2111,8 @@ void Renderer::drawShadowMap(Encoder<CommandBuffer>& cmd, uint8_t fId, WorldView
       continue;
       }
     cmd.setDebugMarker(string_frm("ShadowMap #",i));
+    if(draw)
+      view.prepareShadow(cmd, i);
     cmd.setFramebuffer({}, {shadowMap[i], 0.f, Tempest::Preserve});
     if(draw)
       view.drawShadow(cmd,fId,i);

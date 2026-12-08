@@ -550,6 +550,10 @@ void VisualObjects::drawGBuffer(Tempest::Encoder<CommandBuffer>& cmd) {
   drawCmd.drawCommon(cmd, SceneGlobals::V_Main, Material::AlphaTest);
   }
 
+void VisualObjects::prepareShadow(Tempest::Encoder<Tempest::CommandBuffer>& cmd, int layer, uint8_t types) {
+  drawCmd.prepareShadow(cmd, layer, types);
+  }
+
 void VisualObjects::drawShadow(Tempest::Encoder<Tempest::CommandBuffer>& cmd, int layer, uint8_t types) {
   // return;
   auto view = SceneGlobals::VisCamera(SceneGlobals::V_Shadow0 + layer);

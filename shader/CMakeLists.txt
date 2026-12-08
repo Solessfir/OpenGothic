@@ -157,6 +157,9 @@ add_shader(light_imposter.frag hud/light_imposter.frag)
 
 # cluster culling
 add_shader(cluster_init.comp            materials/cluster_init.comp)
+add_shader(cluster_prefix.comp          materials/cluster_prefix.comp)
+add_shader(expand_indices.comp          materials/expand_indices.comp)
+add_shader(expand_indices_bindless.comp materials/expand_indices.comp -DBINDLESS_GEOM)
 add_shader(cluster_patch.comp           materials/cluster_patch.comp)
 add_shader(visibility_pass.comp         materials/visibility_pass.comp)
 add_shader(visibility_pass_hiz.comp     materials/visibility_pass.comp -DMAIN_VIEW -DHIZ)

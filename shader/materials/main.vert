@@ -158,6 +158,7 @@ void initVsm(uvec4 task) {
   }
 #endif
 
+#if !defined(INDEXED_MESHLET)
 uvec2 processMeshlet(const uint meshletId, const uint bucketId) {
   const uint iboOffset = meshletId * MaxPrim + MaxPrim - 1;
 #if defined(BINDLESS_GEOM)
@@ -197,6 +198,7 @@ uvec3 processPrimitive(const uint meshletId, const uint bucketId, const uint out
   prim.z = ((bits >> 16) & 0xFF);
   return prim;
   }
+#endif
 
 vec4  processVertex(out Varyings var, uint instanceOffset, const uint meshletId, const uint bucketId, const uint laneID) {
   const uint vboOffset = meshletId * MaxVert + laneID;
@@ -222,6 +224,9 @@ void vertexShader(const uvec4 task) {
   const uint  meshletId  = task.y;
 #endif
 
+#if defined(INDEXED_MESHLET)
+  const uint  idx        = uint(gl_VertexIndex) & 63u;
+#else
   const uvec2 mesh       = processMeshlet(meshletId, bucketId);
   const uint  vertCount  = mesh.x;
   const uint  primCount  = mesh.y;
@@ -232,12 +237,14 @@ void vertexShader(const uvec4 task) {
     return;
     }
 
+  const uint  idx        = processPrimitive(meshletId, bucketId, laneID)[gl_VertexIndex%3];
+#endif
+
 #if defined(MAT_VARYINGS)
   bucketIdOut = bucketId;
 #endif
 
   Varyings var;
-  uint idx = processPrimitive(meshletId, bucketId, laneID)[gl_VertexIndex%3];
   vec4 pos = processVertex(var, instanceId, meshletId, bucketId, idx);
   gl_Position = pos;
 #if defined(MAT_VARYINGS) && defined(FLAT_VARYINGS)
@@ -318,7 +325,9 @@ void meshShader(const uvec4 task) {
 #endif
 
 void main() {
-#if defined(GL_VERTEX_SHADER)
+#if defined(INDEXED_MESHLET)
+  const uint workIndex = uint(gl_VertexIndex) >> 6u;
+#elif defined(GL_VERTEX_SHADER)
   const uint workIndex = gl_InstanceIndex;
 #else
   const uint workIndex = gl_WorkGroupID.x;

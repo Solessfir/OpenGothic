@@ -67,6 +67,10 @@ const uint L_VsmLights  = L_Shadow1;
 #define LVL_OBJECT 1
 #endif
 
+#if defined(GL_VERTEX_SHADER) && defined(BINDLESS) && !defined(VIRTUAL_SHADOW)
+#define INDEXED_MESHLET 1
+#endif
+
 #if defined(BINDLESS) && (MESH_TYPE==T_MORPH)
 #define BINDLESS_GEOM 1
 #endif
@@ -143,12 +147,16 @@ layout(binding = L_Payload,  std430) readonly buffer Pbo  { uvec4   payload[];  
 layout(binding = L_Bucket,   std140) readonly buffer Bbo  { Bucket  bucket[];      };
 #endif
 
-#if (MESH_TYPE!=T_PFX)
+#if (MESH_TYPE!=T_PFX) && !defined(GL_FRAGMENT_SHADER) && !defined(GL_TESS_CONTROL_SHADER) && !defined(GL_TESS_EVALUATION_SHADER)
 #if defined(BINDLESS_GEOM)
+#if !defined(INDEXED_MESHLET)
 layout(binding = L_Ibo,      std430) readonly buffer Ibo  { uint    indexes [];    } ibo[];
+#endif
 layout(binding = L_Vbo,      std430) readonly buffer Vbo  { float   vertices[];    } vbo[];
 #else
+#if !defined(INDEXED_MESHLET)
 layout(binding = L_Ibo,      std430) readonly buffer Ibo  { uint    indexes [];    } ibo;
+#endif
 layout(binding = L_Vbo,      std430) readonly buffer Vbo  { float   vertices[];    } vbo;
 #endif
 #endif

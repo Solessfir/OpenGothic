@@ -106,7 +106,8 @@ class Shaders {
     Tempest::ComputePipeline hiZPot, hiZMip;
 
     // Cluster
-    Tempest::ComputePipeline clusterInit, clusterPatch;
+    Tempest::ComputePipeline clusterInit, clusterPrefix, clusterPatch;
+    Tempest::ComputePipeline expandIndices, expandIndicesBindless;
     Tempest::ComputePipeline visibilityPassSh, visibilityPassHiZ, visibilityPassHiZCr;
 
     // RT/RQ

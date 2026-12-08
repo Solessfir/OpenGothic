@@ -1,0 +1,39 @@
+#version 450
+
+#extension GL_GOOGLE_include_directive : enable
+
+#include "scene.glsl"
+
+layout(local_size_x = 1) in;
+
+layout(push_constant, std430) uniform UboPush {
+  uint cmdCount;
+  uint maxIndices;
+  uint typeMask;
+  uint alphaMask;
+  } push;
+
+layout(binding = 0, std430) readonly  buffer IndirectBuf   { IndirectCmd        srcCmd[]; };
+layout(binding = 1, std430) writeonly buffer IndexedCmdBuf { IndexedIndirectCmd dstCmd[]; };
+
+void main() {
+  uint cursor = 0u;
+  for(uint i = 0u; i < push.cmdCount; ++i) {
+    const uint bits = srcCmd[i].filterBits;
+    uint cap = 0u;
+    if((bits & 0x10000u) != 0u &&
+       (bits & push.typeMask) != 0u &&
+       ((bits >> 8u) & push.alphaMask) != 0u) {
+      const uint want = srcCmd[i].instanceCount * (64u * 3u);
+      const uint rem  = cursor < push.maxIndices ? ((push.maxIndices - cursor) / 3u) * 3u : 0u;
+      cap = min(want, rem);
+      }
+    dstCmd[i].indexCount    = 0u;
+    dstCmd[i].instanceCount = 1u;
+    dstCmd[i].firstIndex    = cursor;
+    dstCmd[i].vertexOffset  = 0;
+    dstCmd[i].firstInstance = 0u;
+    dstCmd[i].maxIndexCount = cap;
+    cursor += cap;
+    }
+  }

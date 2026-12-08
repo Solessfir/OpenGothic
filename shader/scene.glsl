@@ -80,6 +80,16 @@ struct IndirectCmd {
   uint  firstVertex;
   uint  firstInstance;
   uint  writeOffset;
+  uint  filterBits;
+  };
+
+struct IndexedIndirectCmd {
+  uint  indexCount;
+  uint  instanceCount;
+  uint  firstIndex;
+  int   vertexOffset;
+  uint  firstInstance;
+  uint  maxIndexCount;
   };
 
 struct Cluster {

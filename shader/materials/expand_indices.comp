@@ -1,0 +1,87 @@
+#version 450
+
+#extension GL_GOOGLE_include_directive : enable
+#if defined(BINDLESS_GEOM)
+#extension GL_EXT_nonuniform_qualifier : enable
+#endif
+
+#include "scene.glsl"
+
+layout(local_size_x = 64) in;
+
+const uint MaxPrim = 64;
+
+layout(push_constant, std430) uniform UboPush {
+  uint firstMeshlet;
+  uint commandId;
+  uint useMeshletBase;
+  } push;
+
+layout(binding = 0, std430) readonly  buffer PayloadBuf    { uvec4              payload[]; };
+layout(binding = 1, std140) readonly  buffer BucketBuf     { Bucket             bucket[];  };
+#if defined(BINDLESS_GEOM)
+layout(binding = 2, std430) readonly  buffer IboBuf        { uint               indexes[]; } ibo[];
+#else
+layout(binding = 2, std430) readonly  buffer IboBuf        { uint               indexes[]; } ibo;
+#endif
+layout(binding = 3, std430) writeonly buffer OutIdxBuf     { uint               outIdx[];  };
+layout(binding = 4, std430) buffer           IndexedCmdBuf { IndexedIndirectCmd dstCmd[];  };
+
+shared uint sBase;
+shared uint sPrimCount;
+shared uint sMeshletId;
+shared uint sBucketId;
+
+void main() {
+  const uint wg  = gl_WorkGroupID.x;
+  const uint tid = gl_LocalInvocationID.x;
+
+  if(tid == 0u) {
+    const uvec4 task     = payload[wg + push.firstMeshlet];
+    const uint  bucketId = task.z;
+    uint        meshletId = task.y;
+    if(push.useMeshletBase != 0u)
+      meshletId += bucket[bucketId].meshletBase;
+
+    const uint lastOff = meshletId * MaxPrim + (MaxPrim - 1u);
+#if defined(BINDLESS_GEOM)
+    nonuniformEXT uint bId = bucketId;
+    const uint lastBits = ibo[bId].indexes[lastOff];
+#else
+    const uint lastBits = ibo.indexes[lastOff];
+#endif
+    uint primCount = MaxPrim;
+    if((lastBits & 0xFFu) == ((lastBits >> 8u) & 0xFFu))
+      primCount = (lastBits >> 16u) & 0xFFu;
+
+    const uint idxCount = primCount * 3u;
+    const uint maxCap   = dstCmd[push.commandId].maxIndexCount;
+    const uint relBase  = atomicAdd(dstCmd[push.commandId].indexCount, idxCount);
+    if(relBase + idxCount <= maxCap) {
+      sBase      = dstCmd[push.commandId].firstIndex + relBase;
+      sPrimCount = primCount;
+      } else {
+      atomicMin(dstCmd[push.commandId].indexCount, maxCap);
+      const uint fitPrims = (relBase < maxCap) ? ((maxCap - relBase) / 3u) : 0u;
+      sBase      = dstCmd[push.commandId].firstIndex + relBase;
+      sPrimCount = fitPrims;
+      }
+    sMeshletId = meshletId;
+    sBucketId  = bucketId;
+    }
+  barrier();
+
+  if(tid < sPrimCount) {
+#if defined(BINDLESS_GEOM)
+    nonuniformEXT uint bId = sBucketId;
+    const uint pbits = ibo[bId].indexes[sMeshletId * MaxPrim + tid];
+#else
+    const uint pbits = ibo.indexes[sMeshletId * MaxPrim + tid];
+#endif
+    const uint hi  = wg << 6u;
+    const uint dst = sBase + tid * 3u;
+    outIdx[dst + 0u] = hi | ((pbits >>  0u) & 0xFFu);
+    outIdx[dst + 1u] = hi | ((pbits >>  8u) & 0xFFu);
+    outIdx[dst + 2u] = hi | ((pbits >> 16u) & 0xFFu);
+    }
+  }
