@@ -197,7 +197,7 @@
     <string name="og_controls_gestures_title">Hidden gestures</string>
     <string name="og_controls_gestures">• <b>Two fingers left</b>: health potion\n• <b>Two fingers right</b>: mana potion\n• <b>Two fingers down on the left</b>: sneak, up: stand up\n• <b>Two fingers up on the right</b>: first person\n• <b>Two fingers down on the right and hold</b>: look behind\n• <b>Three-finger tap</b>: quicksave\n• <b>Four-finger tap</b>: quickload</string>
     <string name="og_controls_inventory_title">Inventory</string>
-    <string name="og_controls_inventory">Tap an item to select it and tap it again to use, equip or take it. Hold a weapon, potion, food or a document to add it to the <b>Draw wheel</b>, and hold it again to remove it. Once you add a weapon, the wheel shows only the weapons you added and the ones you have equipped. Tap free space to close the inventory.</string>
+    <string name="og_controls_inventory">Tap an item to select it and tap it again to use, equip or take it. Hold a weapon, potion, food or a document to add it to the <b>Draw wheel</b>, and hold it again to remove it. The wheel shows your equipped weapons, assigned spells and any items you added. Tap free space to close the inventory.</string>
     <string name="og_controls_screens_title">Dialogue, videos and menus</string>
     <string name="og_controls_screens">Tap an answer to pick it, or anywhere else to skip a line, a video or a chapter screen. Tap menu items directly, and tap outside a menu to close it. <b>Touch labels</b> and <b>Touch opacity</b> in Options › Game Settings change how the buttons look.</string>
     <string name="og_voices">Voice-over</string>

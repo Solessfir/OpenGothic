@@ -1062,18 +1062,12 @@ void InventoryMenu::openWheel(Npc& pl, WheelKind kind) {
   pagePl.reset(new InvPage(pl.inventory())); pageOth.reset();
   wheelItems.clear();
   const auto pins = utilityMenu ? std::vector<size_t>() : QuickSlots::pinned(pl);
-  const bool pinnedWeapons = std::any_of(pins.begin(),pins.end(),[&pl](size_t id) {
-    auto* item = pl.getItem(id);
-    return item!=nullptr && QuickSlots::kind(*item)==QuickSlots::Kind::Weapons;
-    });
   for(auto it=pl.inventory().iterator(Inventory::T_Inventory);!utilityMenu && it.isValid();++it) {
     if(!it->checkCond(pl)) continue;
     // Equipped items and their spare copies appear separately in the inventory iterator.
     if(std::find(wheelItems.begin(),wheelItems.end(),it->clsId())!=wheelItems.end()) continue;
     const bool weapon = (it->mainFlag()&(ITM_CAT_NF|ITM_CAT_FF))!=0;
-    if(weapon && pinnedWeapons && !it.isEquipped() && std::find(pins.begin(),pins.end(),it->clsId())==pins.end())
-      continue;
-    if(weapon || (it->isSpellOrRune() && it.slot()!=Item::NSLOT))
+    if((weapon && it.isEquipped()) || (it->isSpellOrRune() && it.slot()!=Item::NSLOT))
       wheelItems.push_back(it->clsId());
     }
   for(auto id:pins)
