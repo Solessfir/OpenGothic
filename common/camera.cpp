@@ -476,10 +476,11 @@ Matrix4x4 Camera::mkViewShadow(const Vec3& cameraPos, const Vec3& lightDir, cons
     ldir.z *= k;
     }
 
+  const bool  coarse   = coarseFarShadow && layer==1;
   const float smWidth  = (layer==0) ? 2048 : 2*5120;
   const float smDepth  = (layer==0) ? 5120 : 5120*5;
-  // the near cascade stays centered on the player, so turning does not move its border either
-  const float ahead    = (layer==0) ? 0.f  : 0.3f;
+  // the near cascade and cached far cascade stay centered on the player, so turning does not move their border
+  const float ahead    = (layer==0 || coarse) ? 0.f : 0.3f;
   const float snapGrid = 512; // a multiple of every shadow map resolution in use
 
   Matrix4x4 view;
@@ -501,7 +502,6 @@ Matrix4x4 Camera::mkViewShadow(const Vec3& cameraPos, const Vec3& lightDir, cons
   view.project(zero);
 
   // keep the world origin on the texel grid
-  const bool  coarse = coarseFarShadow && layer==1;
   const float step   = coarse ? 2.f/8.f : 2.f/snapGrid;
   Vec3 shift = zero - center;
   shift.x = std::round(shift.x/step)*step - shift.x;
