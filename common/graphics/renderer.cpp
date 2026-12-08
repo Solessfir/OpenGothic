@@ -54,9 +54,11 @@ static Size tileCount(Size sz, int s) {
 
 Renderer::Renderer() {
   auto& device = Resources::device();
-  // Adreno spends about 10 ms of a 30 FPS frame drawing the two shadow cascades, most of it in the far one.
-  // They take turns: the near cascade every second frame, the far one every fourth.
-  shadowTurns.alternate = std::string_view(device.properties().name).find("Adreno")!=std::string_view::npos;
+  // Slot-mode Adreno spends far more time drawing the two shadow cascades, most of it in the far one,
+  // so it alternates them (near every 2nd frame, far every 4th). Bindless Adreno 740+ uses mega-buffers
+  // and matches Xclipse on depth passes, so it updates shadows every frame.
+  shadowTurns.alternate = !Shaders::options().doBindless &&
+                          std::string_view(device.properties().name).find("Adreno")!=std::string_view::npos;
 #if defined(__ANDROID__)
   farStatic.enabled = true;
 #endif

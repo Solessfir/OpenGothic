@@ -318,9 +318,11 @@ void DrawCommands::visibilityPass(Encoder<CommandBuffer>& cmd, int pass) {
     if(viewport==SceneGlobals::V_Shadow1) {
       // Small objects are geometry-heavy in the far cascade and barely visible there.
       // The setting counts texels of the former far cascade, 2.5 cm each; the default skips radii below 80 cm.
-      // Adreno draws depth-only geometry about four times slower than Xclipse: in Khorinis its far cascade cost
-      // 3.3 times the GBuffer, mostly in props of 1.6 to 2.4 m such as carts, stalls and stacked crates.
-      static const float autoTexels = std::string_view(Resources::device().properties().name).find("Adreno")!=std::string_view::npos ? 96.f : 32.f;
+      // Slot-mode Adreno draws depth-only geometry much slower than Xclipse (and bindless mega-buffer Adreno),
+      // so without bindless it skips larger props (up to 2.4 m) in the far cascade.
+      static const bool  adrenoSlot = !Shaders::options().doBindless &&
+                                      std::string_view(Resources::device().properties().name).find("Adreno")!=std::string_view::npos;
+      static const float autoTexels = adrenoSlot ? 96.f : 32.f;
       const float texels = Gothic::settingsGetF("ENGINE","shadowFarMinTexels");
       push.minRadius = (texels<0 ? autoTexels : texels)*2.5f;
       }
