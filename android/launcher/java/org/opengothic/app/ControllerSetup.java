@@ -132,7 +132,7 @@ final class ControllerSetup {
     private long captureStart;
     private final Runnable captureTimeout = this::cancelCapture;
 
-    private ControllerSetup(Activity activity, File root, Library.Game selected, int lastPad) {
+    private ControllerSetup(Activity activity, File root, Library.Game selected, int lastPad, boolean openGamepad) {
         this.activity = activity;
         this.root = root;
         this.dp = activity.getResources().getDisplayMetrics().density;
@@ -146,7 +146,7 @@ final class ControllerSetup {
             for (Library.Game g : Library.GAMES) installed |= Library.installed(root, g);
         }
         this.anyInstalled = installed;
-        this.showingGamepad = pad != null;
+        this.showingGamepad = openGamepad;
         this.from = root == null ? null : layoutSource(root, selected, null);
         File source = from == null ? null : file(from);
         if (source != null) {
@@ -177,8 +177,8 @@ final class ControllerSetup {
     }
 
     /** lastPad is the input device id of the gamepad used last in the launcher, or -1. */
-    static void show(Activity activity, File root, Library.Game selected, int lastPad) {
-        new ControllerSetup(activity, root, selected, lastPad).open();
+    static void show(Activity activity, File root, Library.Game selected, int lastPad, boolean openGamepad) {
+        new ControllerSetup(activity, root, selected, lastPad, openGamepad).open();
     }
 
     private File file(Library.Game game) {

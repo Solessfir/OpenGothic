@@ -439,6 +439,7 @@ public final class LauncherActivity extends AppCompatActivity {
     private boolean leavingTouchMode;
     // The gamepad used last, so the button screen opens with its labels
     private int lastPad = -1;
+    private boolean menuFromGamepad;
 
     private void render() {
         rendering = true;
@@ -976,7 +977,7 @@ public final class LauncherActivity extends AppCompatActivity {
         LinearLayout group = menuGroup(groups);
         addMenuRow(group, popup, R.drawable.og_ic_news, R.string.og_whats_new, R.color.og_muted, R.color.og_text, this::showWhatsNew);
         group = menuGroup(groups);
-        addMenuRow(group, popup, R.drawable.og_ic_controls, R.string.og_controls, R.color.og_muted, R.color.og_text, () -> ControllerSetup.show(this, root, game(), lastPad));
+        addMenuRow(group, popup, R.drawable.og_ic_controls, R.string.og_controls, R.color.og_muted, R.color.og_text, () -> ControllerSetup.show(this, root, game(), lastPad, menuFromGamepad));
         if (Library.installed(root, game()) && "Archolos".equals(game().folder) && !voiceChoices().isEmpty())
             addMenuRow(group, popup, R.drawable.og_ic_voice, R.string.og_voices, R.color.og_muted, R.color.og_text, this::showVoices);
         if (Library.installed(root, game()) && "Gothic2".equals(game().folder) && !GameFiles.classicMods(new File(root, game().folder)).isEmpty())
@@ -1081,7 +1082,13 @@ public final class LauncherActivity extends AppCompatActivity {
         label.setTypeface(ResourcesCompat.getFont(this, R.font.og_plex_regular));
         row.addView(label);
 
+        row.setOnKeyListener((v, code, event) -> {
+            android.view.InputDevice device = event.getDevice();
+            if (device != null && device.supportsSource(android.view.InputDevice.SOURCE_GAMEPAD)) lastPad = device.getId();
+            return false;
+        });
         row.setOnClickListener(v -> {
+            menuFromGamepad = !v.isInTouchMode();
             popup.dismiss();
             action.run();
         });
