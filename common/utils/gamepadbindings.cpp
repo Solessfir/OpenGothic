@@ -13,8 +13,8 @@ using Action = GamepadBindings::Action;
 using Context = GamepadBindings::Context;
 constexpr const char* actionNames[] = {
   "Interact", "Back", "Jump", "Journal", "Inventory", "Pause", "Sneak", "Walk", "LockTarget",
-  "DrawSheathe", "EquipmentWheel", "Map", "HealthPotion", "ManaPotion", "CharacterStats",
-  "FirstPerson", "LookBehind", "QuickSave", "QuickLoad", "AttackForward", "AttackLeft",
+  "DrawSheathe", "DrawMelee", "DrawRanged", "EquipmentWheel", "CharacterWheel", "Map", "HealthPotion", "ManaPotion", "CharacterStats",
+  "FirstPerson", "LookBehind", "QuickSave", "QuickLoad", "CombatStance", "AttackForward", "AttackLeft",
   "AttackRight", "Block", "Finish", "Accept", "Up", "Down", "Left", "Right",
   "PreviousPage", "NextPage", "Cancel", "LeftPanel", "RightPanel", "TakeStack", "Drop",
   "Spell3", "Spell4", "Spell5", "Spell6", "Spell7", "Spell8", "Spell9", "Spell10", "DeleteSave",
@@ -26,8 +26,8 @@ constexpr const char* actionNames[] = {
 static_assert(std::size(actionNames)==size_t(Action::Count));
 constexpr const char* actionLabels[] = {
   "Use / pick up", "Back", "Jump", "Journal", "Inventory", "Menu", "Sneak", "Walk", "Target lock",
-  "Draw / sheathe", "Equipment wheel", "Map", "Health potion", "Mana potion", "Character stats",
-  "First person", "Look behind", "Quicksave", "Quickload", "Attack", "Attack left",
+  "Draw / sheathe", "Draw melee weapon", "Draw ranged weapon", "Equipment wheel", "Character wheel", "Map", "Health potion", "Mana potion", "Character stats",
+  "First person", "Look behind", "Quicksave", "Quickload", "Combat stance", "Attack", "Attack left",
   "Attack right", "Block", "Finishing blow", "Accept / use", "Up", "Down", "Left", "Right",
   "Previous page", "Next page", "Cancel", "Left inventory pane", "Right inventory pane", "Transfer / drop stack", "Drop item",
   "Spell slot 3", "Spell slot 4", "Spell slot 5", "Spell slot 6", "Spell slot 7", "Spell slot 8", "Spell slot 9", "Spell slot 10",
@@ -68,14 +68,17 @@ Back=B
 Jump=X
 Journal=Y,LB+DpadRight
 Inventory=View
+CharacterWheel=Hold:View
 Pause=Menu
 SystemWheel=Hold:Menu
 Sneak=L3
-AutoRun=LeftStickUp+LB
+AutoRun=Hold:L3,LeftStickUp+LB
 Walk=None
 LockTarget=R3
 DrawSheathe=RB
-EquipmentWheel=None
+DrawMelee=RT
+DrawRanged=LT
+EquipmentWheel=Hold:RB
 Map=None
 HealthPotion=None
 ManaPotion=None
@@ -87,17 +90,18 @@ WheelUp=Hold:DpadUp
 WheelDown=Hold:DpadDown
 WheelLeft=Hold:DpadLeft
 WheelRight=Hold:DpadRight
-CharacterStats=LB+DpadLeft
-FirstPerson=LB+DpadUp
+CharacterStats=Hold:Y,LB+DpadLeft
+FirstPerson=Hold:R3,LB+DpadUp
 LookBehind=LB+DpadDown
 QuickSave=LB+Menu
 QuickLoad=LB+View
 
 [ClassicMelee]
-AttackForward=Y
-AttackLeft=X
-AttackRight=B
-Block=A,LT
+CombatStance=A
+AttackForward=Y,A+LeftStickUp
+AttackLeft=X,A+LeftStickLeft
+AttackRight=B,A+LeftStickRight
+Block=LT,A+LeftStickDown
 Finish=None
 
 [ModernMelee]
@@ -121,8 +125,8 @@ AdjustLeft=RightStickLeft
 AdjustRight=RightStickRight
 
 [EquipmentWheel]
-PreviousPage=LB
-NextPage=RB
+PreviousPage=LT,LB
+NextPage=RT,RB
 Cancel=B
 
 [Inventory]
@@ -358,10 +362,13 @@ std::vector<GamepadBindings::Binding> GamepadBindings::bindings(Context context)
   std::vector<Binding> out;
   auto append=[&](std::string_view name) {
     for(auto& section:sections) if(section.name==name) {
-      for(auto& b:section.bindings) {
-        std::erase_if(out,[&](const Binding& a){return a.mask==b.mask && a.hold==b.hold;});
-        out.push_back(b);
-        }
+      // A press override in a narrower section also clears inherited holds on the same mask so combat taps stay immediate.
+      std::erase_if(out,[&](const Binding& a) {
+        return std::any_of(section.bindings.begin(),section.bindings.end(),[&](const Binding& b) {
+          return a.mask==b.mask && (a.hold==b.hold || !b.hold);
+          });
+        });
+      out.insert(out.end(),section.bindings.begin(),section.bindings.end());
       }
     };
   if(context==Context::EquipmentWheel) { append("EquipmentWheel"); return out; }
@@ -402,7 +409,8 @@ std::vector<GamepadBindings::Hint> GamepadBindings::hints(Context context) const
               action==Action::Sneak || action==Action::AutoRun || action==Action::FirstPerson || action==Action::LookBehind ||
               action==Action::AdjustLeft || action==Action::AdjustRight)
         group=HintGroup::Movement;
-      else if(action==Action::Journal || action==Action::Inventory || action==Action::Pause || action==Action::SystemWheel ||
+      else if(action==Action::Journal || action==Action::Inventory || action==Action::CharacterWheel ||
+              action==Action::Pause || action==Action::SystemWheel ||
               action==Action::QuickSave || action==Action::QuickLoad || action==Action::CharacterStats ||
               action==Action::Map || action==Action::HealthPotion || action==Action::ManaPotion)
         group=HintGroup::Shortcuts;
@@ -412,6 +420,20 @@ std::vector<GamepadBindings::Hint> GamepadBindings::hints(Context context) const
       found->keys+=" / "+b.text;
     }
   return result;
+  }
+
+bool GamepadBindings::suppressesMovementStick(uint32_t buttons, Context context) const {
+  const uint32_t stickMask = options.swapMovement
+    ? (button("RightStickUp") | button("RightStickDown") | button("RightStickLeft") | button("RightStickRight"))
+    : (button("LeftStickUp")  | button("LeftStickDown")  | button("LeftStickLeft")  | button("LeftStickRight"));
+  for(const auto& b:bindings(context)) {
+    if((b.trigger & stickMask)==0)
+      continue;
+    const uint32_t modifier = b.mask & ~stickMask;
+    if(modifier!=0 && (buttons & modifier)==modifier)
+      return true;
+    }
+  return false;
   }
 
 void GamepadBindings::reset(uint32_t held) {

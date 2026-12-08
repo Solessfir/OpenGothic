@@ -239,6 +239,7 @@
     <string name="og_pad_jump">Прыжок</string>
     <string name="og_pad_journal">Дневник</string>
     <string name="og_pad_inventory">Инвентарь</string>
+    <string name="og_pad_character_wheel">Колесо персонажа</string>
     <string name="og_pad_pause">Меню</string>
     <string name="og_pad_system_wheel">Системное колесо</string>
     <string name="og_pad_sneak">Красться</string>
@@ -246,6 +247,8 @@
     <string name="og_pad_walk">Шаг</string>
     <string name="og_pad_lock_target">Захват цели</string>
     <string name="og_pad_draw">Достать / убрать оружие</string>
+    <string name="og_pad_draw_melee">Достать оружие ближнего боя</string>
+    <string name="og_pad_draw_ranged">Достать оружие дальнего боя</string>
     <string name="og_pad_equipment_wheel">Колесо снаряжения</string>
     <string name="og_pad_map">Карта</string>
     <string name="og_pad_health_potion">Зелье здоровья</string>
@@ -263,6 +266,7 @@
     <string name="og_pad_look_behind">Оглянуться</string>
     <string name="og_pad_quicksave">Быстрое сохранение</string>
     <string name="og_pad_quickload">Быстрая загрузка</string>
+    <string name="og_pad_combat_stance">Боевая стойка</string>
     <string name="og_pad_attack">Атака</string>
     <string name="og_pad_attack_left">Атака влево</string>
     <string name="og_pad_attack_right">Атака вправо</string>

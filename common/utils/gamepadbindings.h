@@ -20,8 +20,8 @@ class GamepadBindings final {
     enum class Context { Gameplay, ClassicMelee, ModernMelee, Ranged, UI, Inventory, EquipmentWheel, Interaction };
     enum class Action {
       Interact, Back, Jump, Journal, Inventory, Pause, Sneak, Walk, LockTarget,
-      DrawSheathe, EquipmentWheel, Map, HealthPotion, ManaPotion, CharacterStats,
-      FirstPerson, LookBehind, QuickSave, QuickLoad, AttackForward, AttackLeft,
+      DrawSheathe, DrawMelee, DrawRanged, EquipmentWheel, CharacterWheel, Map, HealthPotion, ManaPotion, CharacterStats,
+      FirstPerson, LookBehind, QuickSave, QuickLoad, CombatStance, AttackForward, AttackLeft,
       AttackRight, Block, Finish, Accept, Up, Down, Left, Right,
       PreviousPage, NextPage, Cancel, LeftPanel, RightPanel, TakeStack, Drop,
       Spell3, Spell4, Spell5, Spell6, Spell7, Spell8, Spell9, Spell10,
@@ -75,6 +75,7 @@ class GamepadBindings final {
     struct Hint { Action action; std::string keys; std::string_view label; HintGroup group; };
     std::vector<Hint> hints(Context context) const;
     std::vector<Event> update(uint32_t buttons, Context context, uint64_t now);
+    bool suppressesMovementStick(uint32_t buttons, Context context) const;
     void reset(uint32_t held = 0);
     std::pair<float,float> movementAxis(float x, float y, bool touch=false) const;
     std::pair<float,float> touchMovementAxis(float x, float y) const;

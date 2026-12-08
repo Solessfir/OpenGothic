@@ -239,6 +239,7 @@
     <string name="og_pad_jump">Skok</string>
     <string name="og_pad_journal">Dziennik</string>
     <string name="og_pad_inventory">Ekwipunek</string>
+    <string name="og_pad_character_wheel">Koło postaci</string>
     <string name="og_pad_pause">Menu</string>
     <string name="og_pad_system_wheel">Koło systemowe</string>
     <string name="og_pad_sneak">Skradanie</string>
@@ -246,6 +247,8 @@
     <string name="og_pad_walk">Chód</string>
     <string name="og_pad_lock_target">Namierzanie celu</string>
     <string name="og_pad_draw">Dobądź / schowaj</string>
+    <string name="og_pad_draw_melee">Dobądź broni białej</string>
+    <string name="og_pad_draw_ranged">Dobądź broni dystansowej</string>
     <string name="og_pad_equipment_wheel">Koło ekwipunku</string>
     <string name="og_pad_map">Mapa</string>
     <string name="og_pad_health_potion">Mikstura zdrowia</string>
@@ -263,6 +266,7 @@
     <string name="og_pad_look_behind">Spójrz za siebie</string>
     <string name="og_pad_quicksave">Szybki zapis</string>
     <string name="og_pad_quickload">Szybkie wczytanie</string>
+    <string name="og_pad_combat_stance">Postawa bojowa</string>
     <string name="og_pad_attack">Atak</string>
     <string name="og_pad_attack_left">Atak w lewo</string>
     <string name="og_pad_attack_right">Atak w prawo</string>

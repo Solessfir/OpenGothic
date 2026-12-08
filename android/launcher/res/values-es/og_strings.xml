@@ -239,6 +239,7 @@
     <string name="og_pad_jump">Saltar</string>
     <string name="og_pad_journal">Diario</string>
     <string name="og_pad_inventory">Inventario</string>
+    <string name="og_pad_character_wheel">Rueda de personaje</string>
     <string name="og_pad_pause">Menú</string>
     <string name="og_pad_system_wheel">Rueda del sistema</string>
     <string name="og_pad_sneak">Sigilo</string>
@@ -246,6 +247,8 @@
     <string name="og_pad_walk">Caminar</string>
     <string name="og_pad_lock_target">Fijar objetivo</string>
     <string name="og_pad_draw">Desenfundar / enfundar</string>
+    <string name="og_pad_draw_melee">Desenfundar arma cuerpo a cuerpo</string>
+    <string name="og_pad_draw_ranged">Desenfundar arma a distancia</string>
     <string name="og_pad_equipment_wheel">Rueda de equipo</string>
     <string name="og_pad_map">Mapa</string>
     <string name="og_pad_health_potion">Poción de vida</string>
@@ -263,6 +266,7 @@
     <string name="og_pad_look_behind">Mirar atrás</string>
     <string name="og_pad_quicksave">Guardado rápido</string>
     <string name="og_pad_quickload">Carga rápida</string>
+    <string name="og_pad_combat_stance">Postura de combate</string>
     <string name="og_pad_attack">Atacar</string>
     <string name="og_pad_attack_left">Atacar a la izquierda</string>
     <string name="og_pad_attack_right">Atacar a la derecha</string>

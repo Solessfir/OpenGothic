@@ -223,8 +223,9 @@ void PlayerControl::onKeyPressed(KeyCodec::Action a, Tempest::KeyEvent::KeyType 
     if(this->wantsToMoveForward())
       fk = ActMove;
     std::memset(actrl,0,sizeof(actrl));
-    actrl[fk] = true;
-    ctrl[a]   = true;
+    actrl[ActGeneric] = true;
+    actrl[fk]         = true;
+    ctrl[a]           = true;
     return;
     }
 
@@ -384,6 +385,8 @@ void PlayerControl::releaseControllerKey(KeyCodec::Action action,bool cancel) {
     }
   controllerKeyReleases[action]=false;
   ctrl[action]=false;
+  if(action==KeyCodec::ActionGeneric)
+    actrl[ActGeneric]=false;
   handleMovementAction({action,KeyCodec::Mapping::Secondary},false);
   }
 

@@ -56,8 +56,11 @@ int main() {
       }
     for(auto context:{C::Gameplay,C::ClassicMelee,C::ModernMelee,C::Ranged}) {
       B b;
-      check(has(b.update(rb,context,0),A::DrawSheathe),"RB draws immediately in every gameplay context");
-      check(!has(b.update(0,context,1),A::DrawSheathe),"RB release does not draw again");
+      check(b.update(rb,context,0).empty(),"RB waits to distinguish Draw/sheathe tap from Equipment wheel hold");
+      check(has(b.update(0,context,100),A::DrawSheathe),"RB tap draws/sheathes in every gameplay context");
+      b.update(rb,context,200);
+      check(has(b.update(rb,context,600),A::EquipmentWheel),"Holding RB opens Equipment wheel in every gameplay context");
+      check(!has(b.update(0,context,601),A::DrawSheathe),"Equipment wheel release does not also draw/sheathe");
       }
     for(auto context:{C::ClassicMelee,C::ModernMelee}) {
       B b;

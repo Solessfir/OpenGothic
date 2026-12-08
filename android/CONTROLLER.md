@@ -13,13 +13,15 @@ Physical volume buttons remain Android media controls.
 | Control | Action |
 | --- | --- |
 | Left stick | Up moves forward, down steps backward; 8:30/3:30 turns in place, upper diagonals move forward while steering; light tilt walks, firm tilt runs |
-| Right stick | Camera; while locked, vertical look and horizontal target switching |
-| R3 | Toggle target lock with a weapon drawn |
-| L3 | Sneak |
-| A / B / X / Y | Interact/accept / back/skip dialogue / jump / journal |
+| Right stick | Camera and hero steering; while locked, vertical look and horizontal target switching |
+| R3: tap / hold | Toggle target lock with a weapon drawn / first person |
+| L3: tap / hold | Sneak / auto run |
+| A / B / X | Interact/accept / back/skip dialogue / jump |
+| Y: tap / hold | Journal / character stats |
 | Menu: tap / hold | Pause / System wheel |
-| View | Inventory |
-| RB | Draw/sheathe the current weapon |
+| View: tap / hold | Inventory / Character wheel (Stats and Journal) |
+| RB: tap / hold | Draw/sheathe the last weapon / Equipment wheel |
+| RT / LT (unarmed) | Draw melee weapon (slot 1) / draw ranged weapon (slot 2) |
 | D-pad direction: tap / hold | Use the assigned quick slot / open its category wheel |
 | LB+D-pad Up | First person |
 | LB+D-pad Down, hold | Look behind |
@@ -36,11 +38,11 @@ The target name gains `(locked)`. Sheathing, a downed target or leaving focus ra
 
 | Context | Controls |
 | --- | --- |
-| Classic melee | Y forward attack; X left; B right; A or LT timed parry |
+| Classic melee | Hold A (combat stance: plants feet and faces target) + Left stick Up/Left/Right/Down for attacks and parry; or tap Y forward, X left, B right, LT timed parry |
 | Gothic II melee | RT attack; LT timed parry |
 | Bow/crossbow | Tap RT for one shot after aiming; hold for repeat fire |
 | Spell | RT cast; hold for spells that invest mana |
-| Finisher | Hold Y (classic) or RT (Gothic II) over an unconscious NPC in finishing range |
+| Finisher | Hold Y or A+Left stick Up (classic), or RT (Gothic II), over an unconscious NPC in finishing range |
 
 A finisher requires a drawn one- or two-handed melee weapon. Release early to cancel.
 Against a standing target, attacks remain immediate. With no melee target, tap to swing on release; a long hold does nothing.
@@ -61,7 +63,8 @@ Lockpicking uses left/right on the D-pad or left stick, one turn per press. Rele
 - Save/load menu: X requests deletion, A confirms, B cancels. Deletion has no undo.
 - Save-name entry uses the Android keyboard; press **Done**.
 - System wheel: hold Menu, select with either stick, then release Menu to toggle FPS, the gamepad controls overlay, the HP/mana layout, Classic/Modern combat, or Vibration. The overlay shows your current bindings, including remaps, and changes with combat, inventory and menu context. Combat changes apply immediately to touch and gamepad in both games and use the same `useGothic1Controls` setting as Gothic II's options menu. B cancels; releasing without a selection also cancels.
-- Quick-slot wheel: hold an assigned D-pad direction, select with either stick, then release the direction to replace that slot's item and use/draw it. Releasing the stick keeps your choice; B cancels. Opening and releasing without choosing also cancels. LB/RB changes pages.
+- Character wheel: hold View, pick Stats or Journal with either stick, then release View.
+- Equipment wheel: hold RB (all usable weapons, spells, potions, food and maps) or hold an assigned D-pad direction (that slot's category wheel), select with either stick, then release to apply. Releasing the stick keeps your choice; B cancels. Opening and releasing without choosing also cancels. LT/RT (or LB/RB) changes pages.
 - A stick already held when opening a wheel must be centered first, so running cannot accidentally select an item. A fresh tilt of the other stick takes over selection.
 - Up to eight items fit on one page. Larger collections use six items plus two page arrows, matching touch. Hold the stick over an arrow to turn a page; center it before selecting again.
 - The wheel uses the slot's category: weapons, magic, potions, food, or maps/documents. Only owned items meeting their use/equip conditions appear. The world keeps running while it is open.

@@ -53,9 +53,10 @@ final class ControllerSetup {
 
     private static final Object[][] ACTIONS = {
         {"Interact", R.string.og_pad_interact}, {"Back", R.string.og_pad_back}, {"Jump", R.string.og_pad_jump},
-        {"Journal", R.string.og_pad_journal}, {"Inventory", R.string.og_pad_inventory}, {"Pause", R.string.og_pad_pause},
-        {"SystemWheel", R.string.og_pad_system_wheel}, {"Sneak", R.string.og_pad_sneak}, {"AutoRun", R.string.og_pad_auto_run},
-        {"Walk", R.string.og_pad_walk}, {"LockTarget", R.string.og_pad_lock_target}, {"DrawSheathe", R.string.og_pad_draw},
+        {"Journal", R.string.og_pad_journal}, {"Inventory", R.string.og_pad_inventory}, {"CharacterWheel", R.string.og_pad_character_wheel},
+        {"Pause", R.string.og_pad_pause}, {"SystemWheel", R.string.og_pad_system_wheel}, {"Sneak", R.string.og_pad_sneak},
+        {"AutoRun", R.string.og_pad_auto_run}, {"Walk", R.string.og_pad_walk}, {"LockTarget", R.string.og_pad_lock_target},
+        {"DrawSheathe", R.string.og_pad_draw}, {"DrawMelee", R.string.og_pad_draw_melee}, {"DrawRanged", R.string.og_pad_draw_ranged},
         {"EquipmentWheel", R.string.og_pad_equipment_wheel}, {"Map", R.string.og_pad_map},
         {"HealthPotion", R.string.og_pad_health_potion}, {"ManaPotion", R.string.og_pad_mana_potion},
         {"QuickUp", R.string.og_pad_quick_up}, {"QuickDown", R.string.og_pad_quick_down},
@@ -64,7 +65,7 @@ final class ControllerSetup {
         {"WheelLeft", R.string.og_pad_wheel_left}, {"WheelRight", R.string.og_pad_wheel_right},
         {"CharacterStats", R.string.og_pad_stats}, {"FirstPerson", R.string.og_pad_first_person},
         {"LookBehind", R.string.og_pad_look_behind}, {"QuickSave", R.string.og_pad_quicksave}, {"QuickLoad", R.string.og_pad_quickload},
-        {"AttackForward", R.string.og_pad_attack}, {"AttackLeft", R.string.og_pad_attack_left},
+        {"CombatStance", R.string.og_pad_combat_stance}, {"AttackForward", R.string.og_pad_attack}, {"AttackLeft", R.string.og_pad_attack_left},
         {"AttackRight", R.string.og_pad_attack_right}, {"Block", R.string.og_pad_block}, {"Finish", R.string.og_pad_finish},
         {"Accept", R.string.og_pad_accept}, {"DeleteSave", R.string.og_pad_delete_save}, {"RenameSave", R.string.og_pad_rename_save},
         {"Up", R.string.og_pad_up}, {"Down", R.string.og_pad_down}, {"Left", R.string.og_pad_left}, {"Right", R.string.og_pad_right},

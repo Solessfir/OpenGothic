@@ -55,10 +55,12 @@ int main() {
       for(const auto& hint:bindings.hints(context)) if(hint.action==action) return hint.keys;
       return std::string("None");
       };
-    check(overlayHint(b,A::AttackForward,C::ClassicMelee)=="Y","Classic overlay shows the effective attack binding");
+    check(overlayHint(b,A::AttackForward,C::ClassicMelee)=="Y / A+LeftStickUp","Classic overlay shows the effective attack binding");
     check(overlayHint(b,A::Jump,C::ClassicMelee)=="None","Classic overlay omits Jump when X is assigned to attack left");
     check(overlayHint(b,A::AttackForward,C::ModernMelee)=="RT","Modern overlay uses the current combat context");
     check(overlayHint(b,A::SystemWheel,C::Gameplay)=="Hold:Menu","Overlay keeps hold actions distinct from taps");
+    check(overlayHint(b,A::CharacterWheel,C::Gameplay)=="Hold:View","Overlay shows hold Character wheel");
+    check(overlayHint(b,A::EquipmentWheel,C::Gameplay)=="Hold:RB","Overlay shows hold Equipment wheel");
     check(overlayHint(b,A::AssignLeft,C::Inventory)=="A+DpadLeft","Inventory overlay includes assignment chords");
     check(overlayHint(b,A::AdjustLeft,C::UI)=="RightStickLeft","Menu overlay includes slider controls");
     for(const auto& hint:b.hints(C::Inventory)) {
@@ -251,7 +253,11 @@ int main() {
     b.update(l3,C::Gameplay,2);
     check(!has(b.update(l3,C::Gameplay,1000),A::Sneak),"Modifier release must not leak");
     b.update(0,C::Gameplay,1001);
-    check(has(b.update(l3,C::Gameplay,1002),A::Sneak),"Fresh unmodified L3 sneaks");
+    check(b.update(l3,C::Gameplay,1002).empty(),"L3 waits to distinguish Sneak tap from AutoRun hold");
+    check(has(b.update(0,C::Gameplay,1100),A::Sneak),"Fresh unmodified L3 tap sneaks");
+    b.update(l3,C::Gameplay,1200);
+    check(has(b.update(l3,C::Gameplay,1600),A::AutoRun),"Holding L3 toggles auto run");
+    b.update(0,C::Gameplay,1601);
     b.reset();
     check(b.update(up,C::Gameplay,0).empty(),"Quick slot tap must be deferred");
     check(has(b.update(0,C::Gameplay,100),A::QuickUp),"Short Up uses its assigned item");
@@ -264,9 +270,9 @@ int main() {
     check(!has(b.update(lb|up,C::Gameplay,1000),A::WheelUp),"Modified Up never opens wheel");
     b.reset();
     auto a=B::button("A");
-    check(has(b.update(a,C::ClassicMelee,0),A::Block),"Classic A blocks");
+    check(has(b.update(a,C::ClassicMelee,0),A::CombatStance),"Classic A enters combat stance");
     events=b.update(a,C::UI,1);
-    check(has(events,A::Block,P::Cancel) && !has(events,A::Accept),"Entering UI cancels without accepting");
+    check(has(events,A::CombatStance,P::Cancel) && !has(events,A::Accept),"Entering UI cancels stance without accepting");
     b.update(0,C::UI,2);
     check(has(b.update(a,C::UI,3),A::Accept),"Fresh UI A accepts");
     b.reset();
@@ -307,7 +313,7 @@ int main() {
     std::istringstream noSystem("[Gameplay]\nSystemWheel=None\n");
     check(system.load(noSystem).empty(),"System wheel can be unbound");
     check(has(system.update(menu,C::Gameplay,0),A::Pause),"Unbinding System restores immediate Menu activation");
-    std::istringstream remapSystem("[Gameplay]\nSystemWheel=Hold:View\n");
+    std::istringstream remapSystem("[Gameplay]\nCharacterWheel=None\nSystemWheel=Hold:View\n");
     check(system.load(remapSystem).empty(),"System wheel can be remapped");
     auto view=B::button("View");
     system.update(view,C::Gameplay,0);
@@ -350,6 +356,78 @@ int main() {
     check(holdOnly.load(unbind).empty(),"Tap can be unbound independently");
     holdOnly.update(up,C::Gameplay,0);
     check(holdOnly.update(0,C::Gameplay,100).empty(),"A hold-only short tap does nothing");
+
+    // Merged Switch + OpenGothic defaults: hold shortcuts, unarmed weapon triggers, and classic A+LeftStick stance.
+    {
+      B merged;
+      const auto y=B::button("Y"), r3=B::button("R3");
+      const auto lsUp=B::button("LeftStickUp"), lsDown=B::button("LeftStickDown"),
+                 lsLeft=B::button("LeftStickLeft"), lsRight=B::button("LeftStickRight");
+
+      // View: tap = Inventory, hold = CharacterWheel, LB+View = QuickLoad.
+      check(merged.update(view,C::Gameplay,0).empty(),"View waits for tap/hold");
+      check(has(merged.update(0,C::Gameplay,100),A::Inventory),"View tap opens inventory");
+      merged.update(view,C::Gameplay,200);
+      check(has(merged.update(view,C::Gameplay,600),A::CharacterWheel),"Holding View opens Character wheel");
+      merged.update(0,C::Gameplay,601);
+      merged.update(lb,C::Gameplay,700);
+      check(has(merged.update(lb|view,C::Gameplay,701),A::QuickLoad),"LB+View quickloads immediately");
+      merged.update(0,C::Gameplay,702);
+
+      // RB: tap = DrawSheathe, hold = EquipmentWheel.
+      check(merged.update(rb,C::Gameplay,800).empty(),"RB waits for tap/hold");
+      check(has(merged.update(0,C::Gameplay,900),A::DrawSheathe),"RB tap draws/sheathes");
+      merged.update(rb,C::Gameplay,1000);
+      check(has(merged.update(rb,C::Gameplay,1400),A::EquipmentWheel),"Holding RB opens Equipment wheel");
+      merged.update(0,C::Gameplay,1401);
+
+      // Y: tap = Journal, hold = CharacterStats in Gameplay; immediate AttackForward (no CharacterStats hold) in ClassicMelee.
+      check(merged.update(y,C::Gameplay,1500).empty(),"Y waits for tap/hold in Gameplay");
+      check(has(merged.update(0,C::Gameplay,1600),A::Journal),"Y tap opens Journal");
+      merged.update(y,C::Gameplay,1700);
+      check(has(merged.update(y,C::Gameplay,2100),A::CharacterStats),"Holding Y opens Character stats");
+      merged.update(0,C::Gameplay,2101);
+      check(has(merged.update(y,C::ClassicMelee,2200),A::AttackForward),"ClassicMelee Y attacks immediately");
+      check(!has(merged.update(y,C::ClassicMelee,2700),A::CharacterStats),"Holding ClassicMelee Y does not open Character stats");
+      merged.update(0,C::ClassicMelee,2701);
+
+      // R3: tap = LockTarget, hold = FirstPerson.
+      check(merged.update(r3,C::Gameplay,2800).empty(),"R3 waits for tap/hold");
+      check(has(merged.update(0,C::Gameplay,2900),A::LockTarget),"R3 tap toggles target lock");
+      merged.update(r3,C::Gameplay,3000);
+      check(has(merged.update(r3,C::Gameplay,3400),A::FirstPerson),"Holding R3 toggles first person");
+      merged.update(0,C::Gameplay,3401);
+
+      // Unarmed RT/LT draw melee/ranged; ModernMelee overrides them to AttackForward/Block.
+      check(has(merged.update(rt,C::Gameplay,3500),A::DrawMelee),"Unarmed RT draws melee weapon");
+      merged.update(0,C::Gameplay,3501);
+      check(has(merged.update(lt,C::Gameplay,3502),A::DrawRanged),"Unarmed LT draws ranged weapon");
+      merged.update(0,C::Gameplay,3503);
+      check(has(merged.update(rt,C::ModernMelee,3504),A::AttackForward),"ModernMelee RT attacks");
+      merged.update(0,C::ModernMelee,3505);
+      check(has(merged.update(lt,C::ModernMelee,3506),A::Block),"ModernMelee LT parries");
+      merged.update(0,C::ModernMelee,3507);
+
+      // ClassicMelee: holding A enters stance, suppresses movement stick, and fires directional attacks/block with LeftStick.
+      check(!merged.suppressesMovementStick(0,C::ClassicMelee),"Unmodified classic melee allows movement");
+      check(!merged.suppressesMovementStick(lb,C::Gameplay),"Holding LB for LeftStickUp+LB does not suppress walking");
+      check(merged.suppressesMovementStick(a,C::ClassicMelee),"Holding A in classic melee suppresses movement stick");
+      check(has(merged.update(a,C::ClassicMelee,3600),A::CombatStance),"Pressing A enters classic combat stance");
+      check(has(merged.update(a|lsUp,C::ClassicMelee,3610),A::AttackForward),"A+LeftStickUp attacks forward");
+      merged.update(a,C::ClassicMelee,3620);
+      check(has(merged.update(a|lsLeft,C::ClassicMelee,3630),A::AttackLeft),"A+LeftStickLeft attacks left");
+      merged.update(a,C::ClassicMelee,3640);
+      check(has(merged.update(a|lsRight,C::ClassicMelee,3650),A::AttackRight),"A+LeftStickRight attacks right");
+      merged.update(a,C::ClassicMelee,3660);
+      check(has(merged.update(a|lsDown,C::ClassicMelee,3670),A::Block),"A+LeftStickDown parries");
+      check(has(merged.update(0,C::ClassicMelee,3680),A::CombatStance,P::Release),"Releasing A exits combat stance");
+
+      // Custom Btn+LeftStick chord suppresses movement stick even if CombatStance is unbound.
+      B customChord;
+      std::istringstream customCfg("[ClassicMelee]\nCombatStance=None\nAttackForward=A+LeftStickUp\n");
+      check(customChord.load(customCfg).empty(),"Custom stick-chord config loads");
+      check(customChord.suppressesMovementStick(a,C::ClassicMelee),"Custom A+LeftStickUp still suppresses movement stick while A is held");
+    }
     std::cout<<"Controller binding tests passed\n";
     }
   catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }

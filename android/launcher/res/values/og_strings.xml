@@ -241,6 +241,7 @@
     <string name="og_pad_jump">Jump</string>
     <string name="og_pad_journal">Journal</string>
     <string name="og_pad_inventory">Inventory</string>
+    <string name="og_pad_character_wheel">Character wheel</string>
     <string name="og_pad_pause">Menu</string>
     <string name="og_pad_system_wheel">System wheel</string>
     <string name="og_pad_sneak">Sneak</string>
@@ -248,6 +249,8 @@
     <string name="og_pad_walk">Walk</string>
     <string name="og_pad_lock_target">Target lock</string>
     <string name="og_pad_draw">Draw / sheathe</string>
+    <string name="og_pad_draw_melee">Draw melee weapon</string>
+    <string name="og_pad_draw_ranged">Draw ranged weapon</string>
     <string name="og_pad_equipment_wheel">Equipment wheel</string>
     <string name="og_pad_map">Map</string>
     <string name="og_pad_health_potion">Health potion</string>
@@ -265,6 +268,7 @@
     <string name="og_pad_look_behind">Look behind</string>
     <string name="og_pad_quicksave">Quicksave</string>
     <string name="og_pad_quickload">Quickload</string>
+    <string name="og_pad_combat_stance">Combat stance</string>
     <string name="og_pad_attack">Attack</string>
     <string name="og_pad_attack_left">Attack left</string>
     <string name="og_pad_attack_right">Attack right</string>

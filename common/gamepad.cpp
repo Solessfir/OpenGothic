@@ -251,7 +251,8 @@ void MainWindow::controllerAction(const GamepadBindings::Event& event) {
     if(action==PadAction::Jump) player.releaseControllerKey(KeyCodec::Jump,cancel);
     if(action==PadAction::Up) player.releaseControllerKey(KeyCodec::Forward,cancel);
     if(action==PadAction::Down || action==PadAction::Back) player.releaseControllerKey(KeyCodec::Back,cancel);
-    if(action==PadAction::Accept) player.releaseControllerKey(KeyCodec::ActionGeneric,cancel);
+    if(action==PadAction::Accept || action==PadAction::CombatStance)
+      player.releaseControllerKey(KeyCodec::ActionGeneric,cancel);
     return;
     }
   if(!pressed && !repeat) return;
@@ -351,7 +352,10 @@ void MainWindow::controllerAction(const GamepadBindings::Event& event) {
     case PadAction::FirstPerson: key(KeyCodec::FirstPerson); break;
     case PadAction::LookBehind: key(KeyCodec::LookBack); break;
     case PadAction::DrawSheathe: key(KeyCodec::Weapon); break;
+    case PadAction::DrawMelee: key(KeyCodec::WeaponMele); break;
+    case PadAction::DrawRanged: key(KeyCodec::WeaponBow); break;
     case PadAction::LockTarget: key(KeyCodec::LockTarget); break;
+    case PadAction::CombatStance: key(KeyCodec::ActionGeneric); break;
     case PadAction::AttackForward: player.controllerCombat(0,true,false,controllerBindings.options.holdMs); break;
     case PadAction::AttackLeft: player.controllerCombat(2,true); break;
     case PadAction::AttackRight: player.controllerCombat(3,true); break;
@@ -372,9 +376,14 @@ void MainWindow::controllerAction(const GamepadBindings::Event& event) {
       break;
     case PadAction::Inventory: player.clearInput(); inventory.open(*pl); break;
     case PadAction::SystemWheel:
-    case PadAction::EquipmentWheel: {
+    case PadAction::EquipmentWheel:
+    case PadAction::CharacterWheel: {
+      if(action==PadAction::CharacterWheel && sceneLocksUi())
+        break;
       player.clearInput();
-      inventory.openWheel(*pl,action==PadAction::SystemWheel ? InventoryMenu::WheelKind::System : InventoryMenu::WheelKind::Equipment);
+      const auto kind = action==PadAction::SystemWheel ? InventoryMenu::WheelKind::System :
+                        (action==PadAction::CharacterWheel ? InventoryMenu::WheelKind::Character : InventoryMenu::WheelKind::Equipment);
+      inventory.openWheel(*pl,kind);
       if(inventory.isWheelOpen()) {
         wheelQuickSlot=size_t(-1);
         wheelHeldMask=event.mask;
@@ -684,6 +693,14 @@ void MainWindow::tickGamepad() {
       player.clearInput(); controllerBindings.reset(controllerButtons);
       if(selected!=size_t(-1)) {
         if(kind==InventoryMenu::WheelKind::System) applySystemWheelSelection(selected);
+        else if(kind==InventoryMenu::WheelKind::Character) {
+          if(auto pl=Gothic::inst().player(); pl!=nullptr && !pl->isDown() && !sceneLocksUi()) {
+            const bool stats = selected==0;
+            rootMenu.setMenu(stats ? "MENU_STATUS" : "MENU_LOG",stats ? KeyCodec::Status : KeyCodec::Log);
+            rootMenu.showVersion(false);
+            rootMenu.setPlayer(*pl);
+            }
+          }
         else if(kind==InventoryMenu::WheelKind::Equipment) {
           Feedback::play(Feedback::Effect::Confirm);
           if(quickSlot<4) {
@@ -749,12 +766,19 @@ void MainWindow::tickGamepad() {
   auto pl=Gothic::inst().player();
   const bool swimming=pl!=nullptr && (pl->isSwim() || pl->isDive());
   const bool lockedGround=player.lockedTarget()!=nullptr && !swimming;
-  if(swimming)
+  // Classic stance and stick-direction chords (e.g. A+LeftStick) use the movement stick for attacks instead of walking/turning.
+  const bool movementSuppressed = !swimming &&
+    ((player.isClassicCombat() && player.isPressed(KeyCodec::ActionGeneric)) ||
+     controllerBindings.suppressesMovementStick(controllerButtons,context));
+  if(movementSuppressed)
+    player.setGamepadAxis(0.f,0.f);
+  else if(swimming)
     player.setControllerSwim(move.x,move.y,camera->spin().y,camera->spin().x,options.movementTurnSpeed);
   else if(!lockedGround) {
     const float travel=ground.second!=0.f ? std::hypot(raw.x,raw.y) : 0.f;
     const bool automaticWalk=controllerBindings.automaticWalk(0.f,travel,false);
-    player.setTurnMovement(ground.first,ground.second,automaticWalk,options.movementTurnSpeed);
+    // While the right stick steers horizontally, suppress slight left-stick sideways wobble from fighting it.
+    player.setTurnMovement(look.x!=0.f ? 0.f : ground.first,ground.second,automaticWalk,options.movementTurnSpeed);
     }
   else
     player.setControllerMovement(move.x,move.y,camera->spin().y,
