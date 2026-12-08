@@ -193,8 +193,8 @@
     <string name="og_controls_view_layout">Схема</string>
     <string name="og_controls_view_rebind">Назначить</string>
     <string name="og_controls_customize_buttons">Настроить →</string>
-    <string name="og_controls_touch_tip">Совет: скорость камеры и поворота меняется в игре — Настройки › Игра › Camera &amp; turn speed. Удерживайте Меню для настройки HUD.</string>
-    <string name="og_controls_gamepad_tip">Совет: скорость камеры меняется в игре — Настройки › Игра › Camera &amp; turn speed. Удерживайте Меню для подсказки кнопок.</string>
+    <string name="og_controls_touch_tip">Совет: Скорость мыши в игре (Настройки › Управление) регулирует скорость камеры и поворота. Удерживайте Меню для настройки HUD.</string>
+    <string name="og_controls_gamepad_tip">Совет: Скорость мыши в игре (Настройки › Управление) регулирует скорость камеры. Удерживайте Меню для подсказки кнопок.</string>
     <string name="og_touch_diag_left_title">ЛЕВАЯ ПОЛОВИНА · ДВИЖЕНИЕ</string>
     <string name="og_touch_diag_left_sub1">Невидимый стик под пальцем</string>
     <string name="og_touch_diag_left_sub2">Чуть сдвинуть: шаг · Дальше: бег</string>

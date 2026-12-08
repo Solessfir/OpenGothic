@@ -195,8 +195,8 @@
     <string name="og_controls_view_layout">Layout</string>
     <string name="og_controls_view_rebind">Rebind</string>
     <string name="og_controls_customize_buttons">Customize →</string>
-    <string name="og_controls_touch_tip">Tip: adjust look and turning speed live in-game under Options › Game Settings › Camera &amp; turn speed. Hold Menu in-game for Edit HUD.</string>
-    <string name="og_controls_gamepad_tip">Tip: adjust camera speed live in-game under Options › Game Settings › Camera &amp; turn speed. Hold Menu in-game for the live controls overlay.</string>
+    <string name="og_controls_touch_tip">Tip: in-game Mouse sensitivity (Options › Controls) controls both look and turning speed. Hold Menu in-game for Edit HUD.</string>
+    <string name="og_controls_gamepad_tip">Tip: in-game Mouse sensitivity (Options › Controls) controls camera speed. Hold Menu in-game for the live controls overlay.</string>
     <string name="og_touch_diag_left_title">LEFT HALF · MOVE &amp; TURN</string>
     <string name="og_touch_diag_left_sub1">Invisible stick under thumb</string>
     <string name="og_touch_diag_left_sub2">Short drag walks · Far drag runs</string>

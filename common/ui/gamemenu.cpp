@@ -553,8 +553,6 @@ void GameMenu::initExtraOptions() {
     {"ANDROID_JOURNAL_SIZE", "Journal text size", "journalScale", "",
      "Size of the journal text, quest names and entries up to twice as large.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
 #if defined(__ANDROID__)
-    {"ANDROID_CAMERA_SPEED", "Camera & turn speed", "mouseSensitivity", "",
-     "Speed of touch looking, stick turning and gamepad camera."},
     {"ANDROID_TOUCH_LABELS", "Touch labels", "touchLabels", "Off|On",
      "Names and hints next to the touch buttons."},
     {"ANDROID_TOUCH_OPACITY", "Touch opacity", "touchOpacity", "",

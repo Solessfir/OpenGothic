@@ -333,7 +333,8 @@ final class ControllerSetup {
         layoutBox.addView(diagramView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout padTip = tipBar(activity.getString(R.string.og_controls_gamepad_tip));
         TextView customBtn = button(activity.getString(R.string.og_controls_customize_buttons), v -> setPadView(true));
-        customBtn.setTextColor(ContextCompat.getColor(activity, R.color.og_accent));
+        customBtn.setBackgroundResource(R.drawable.og_button_secondary);
+        customBtn.setPadding(Math.round(14 * dp), Math.round(7 * dp), Math.round(14 * dp), Math.round(7 * dp));
         padTip.addView(customBtn);
         layoutBox.addView(padTip);
         ScrollView layoutScroll = new ScrollView(ctx);
@@ -478,16 +479,18 @@ final class ControllerSetup {
         return v;
     }
 
-    private void styleSeg(TextView v, boolean active, boolean pill) {
+    private void styleSeg(TextView v, boolean active, boolean primary) {
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setCornerRadius((pill ? 16 : 6) * dp);
-        if (active) {
-            bg.setColor(ContextCompat.getColor(activity, pill ? R.color.og_selected : R.color.og_accent));
-            if (pill) bg.setStroke(Math.max(1, Math.round(dp)), ContextCompat.getColor(activity, R.color.og_accent));
-            v.setTextColor(ContextCompat.getColor(activity, pill ? R.color.og_accent : R.color.og_on_primary));
+        bg.setCornerRadius(6 * dp);
+        if (active && primary) {
+            bg.setColor(ContextCompat.getColor(activity, R.color.og_text));
+            v.setTextColor(ContextCompat.getColor(activity, R.color.og_on_primary));
+        } else if (active) {
+            bg.setColor(ContextCompat.getColor(activity, R.color.og_border_soft));
+            bg.setStroke(Math.max(1, Math.round(dp)), ContextCompat.getColor(activity, R.color.og_border));
+            v.setTextColor(ContextCompat.getColor(activity, R.color.og_text));
         } else {
-            bg.setColor(pill ? ContextCompat.getColor(activity, R.color.og_surface) : android.graphics.Color.TRANSPARENT);
-            if (pill) bg.setStroke(Math.max(1, Math.round(dp)), ContextCompat.getColor(activity, R.color.og_border_soft));
+            bg.setColor(android.graphics.Color.TRANSPARENT);
             v.setTextColor(ContextCompat.getColor(activity, R.color.og_muted));
         }
         v.setBackground(bg);
@@ -514,8 +517,8 @@ final class ControllerSetup {
 
     private void setMainTab(boolean gamepad) {
         showingGamepad = gamepad;
-        styleSeg(mainTouchTab, !gamepad, false);
-        styleSeg(mainGamepadTab, gamepad, false);
+        styleSeg(mainTouchTab, !gamepad, true);
+        styleSeg(mainGamepadTab, gamepad, true);
         touchPane.setVisibility(gamepad ? View.GONE : View.VISIBLE);
         gamepadPane.setVisibility(gamepad ? View.VISIBLE : View.GONE);
         deviceView.setVisibility(gamepad ? View.VISIBLE : View.GONE);
@@ -538,7 +541,7 @@ final class ControllerSetup {
     private void setDiagramContext(int index) {
         diagramContext = (index + DIAGRAM_CONTEXTS.length) % DIAGRAM_CONTEXTS.length;
         for (int i = 0; i < ctxPills.length; ++i)
-            styleSeg(ctxPills[i], i == diagramContext, true);
+            styleSeg(ctxPills[i], i == diagramContext, false);
         refreshDiagram();
     }
 
@@ -555,10 +558,10 @@ final class ControllerSetup {
         tab = (index + SECTIONS.length) % SECTIONS.length;
         for (int i = 0; i < tabViews.length; ++i) {
             boolean on = i == tab;
-            tabViews[i].setTextColor(ContextCompat.getColor(activity, on ? R.color.og_accent : R.color.og_muted));
+            tabViews[i].setTextColor(ContextCompat.getColor(activity, on ? R.color.og_text : R.color.og_muted));
             tabViews[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();
-            fill.setCornerRadius(8 * dp);
+            fill.setCornerRadius(6 * dp);
             fill.setColor(on ? ContextCompat.getColor(activity, R.color.og_border_soft) : android.graphics.Color.TRANSPARENT);
             tabViews[i].setBackground(fill);
         }

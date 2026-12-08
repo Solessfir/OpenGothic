@@ -193,8 +193,8 @@
     <string name="og_controls_view_layout">Esquema</string>
     <string name="og_controls_view_rebind">Asignar</string>
     <string name="og_controls_customize_buttons">Personalizar →</string>
-    <string name="og_controls_touch_tip">Consejo: ajusta la velocidad de cámara y giro en el juego en Opciones › Juego › Camera &amp; turn speed. Mantén Menú para Editar HUD.</string>
-    <string name="og_controls_gamepad_tip">Consejo: ajusta la velocidad de cámara en el juego en Opciones › Juego › Camera &amp; turn speed. Mantén Menú para ver la guía en vivo.</string>
+    <string name="og_controls_touch_tip">Consejo: la sensibilidad del ratón en el juego (Opciones › Controles) controla la velocidad de cámara y giro. Mantén Menú para Editar HUD.</string>
+    <string name="og_controls_gamepad_tip">Consejo: la sensibilidad del ratón en el juego (Opciones › Controles) controla la velocidad de cámara. Mantén Menú para ver la guía en vivo.</string>
     <string name="og_touch_diag_left_title">MITAD IZQ. · MOVER Y GIRAR</string>
     <string name="og_touch_diag_left_sub1">Stick invisible bajo el pulgar</string>
     <string name="og_touch_diag_left_sub2">Arrastre corto: caminar · Largo: correr</string>

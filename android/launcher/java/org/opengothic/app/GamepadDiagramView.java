@@ -40,7 +40,7 @@ final class GamepadDiagramView extends View {
     private final Path path = new Path();
 
     private final int cGround, cSurface, cSelected, cBorder, cBorderSoft, cText, cSoft, cMuted, cDim, cAccent;
-    private final int cY = 0xFFE8B949, cX = 0xFF5EA9E6, cB = 0xFFE06C65, cA = 0xFF78C27A;
+    private final int cY = 0xFFCDB47A, cX = 0xFF8FA7BD, cB = 0xFFC68A7B, cA = 0xFF8FB08D;
 
     private Map<String, Map<String, String>> sections = Collections.emptyMap();
     private String contextSection = "Gameplay";
@@ -427,7 +427,7 @@ final class GamepadDiagramView extends View {
         drawFitText(c, buttonSecondary(entries, "Menu", mod), 558, 56, 404, 11.5f, cMuted, false, Paint.Align.LEFT);
 
         // Left Column: LT, LB, Left Stick / L3, D-Pad
-        stroke.setColor(cAccent);
+        stroke.setColor(cSoft);
         c.drawLine(366, 102, 282, 102, stroke);
         drawFitText(c, buttonPrimary(entries, "LT", mod), 274, 104, 262, 13f, cText, true, Paint.Align.RIGHT);
         drawFitText(c, buttonSecondary(entries, "LT", mod), 274, 120, 262, 11f, cMuted, false, Paint.Align.RIGHT);
@@ -449,7 +449,7 @@ final class GamepadDiagramView extends View {
         if (lsSub == null) lsSub = ctx.getString(R.string.og_pad_diag_move_sub);
         drawFitText(c, lsRole, 272, 222, 260, 13f, cText, true, Paint.Align.RIGHT);
         drawFitText(c, lsSub, 272, 240, 260, 11.5f, cMuted, false, Paint.Align.RIGHT);
-        drawFitText(c, stickClickLine(entries, "L3", mod), 272, 259, 260, 11.5f, cAccent, false, Paint.Align.RIGHT);
+        drawFitText(c, stickClickLine(entries, "L3", mod), 272, 259, 260, 11.5f, cSoft, false, Paint.Align.RIGHT);
 
         // D-Pad (bottom-left)
         c.drawLine(419, 260, 419, 366, stroke);
@@ -462,7 +462,7 @@ final class GamepadDiagramView extends View {
             drawFitText(c, dpad[2], 374, dpad[1].isEmpty() ? 379 : 396, 360, 11.5f, cMuted, false, Paint.Align.RIGHT);
 
         // Right Column: RT, RB, Bracketed Face Buttons, Right Stick / R3
-        stroke.setColor(cAccent);
+        stroke.setColor(cSoft);
         c.drawLine(614, 102, 698, 102, stroke);
         drawFitText(c, buttonPrimary(entries, "RT", mod), 706, 104, 262, 13f, cText, true, Paint.Align.LEFT);
         drawFitText(c, buttonSecondary(entries, "RT", mod), 706, 120, 262, 11f, cMuted, false, Paint.Align.LEFT);
@@ -472,7 +472,7 @@ final class GamepadDiagramView extends View {
         c.drawLine(674, 134, 674, 150, stroke);
         c.drawLine(674, 150, 698, 150, stroke);
         drawFitText(c, buttonPrimary(entries, "RB", mod), 706, 148, 262, 13f, cText, true, Paint.Align.LEFT);
-        drawFitText(c, buttonSecondary(entries, "RB", mod), 706, 164, 262, 11.5f, cAccent, false, Paint.Align.LEFT);
+        drawFitText(c, buttonSecondary(entries, "RB", mod), 706, 164, 262, 11.5f, cSoft, false, Paint.Align.LEFT);
 
         // Bracketed Face Buttons (Y, X, B, A)
         c.drawLine(656, 192, 686, 192, stroke);
@@ -497,7 +497,7 @@ final class GamepadDiagramView extends View {
         if (rsSub == null) rsSub = ctx.getString(R.string.og_pad_diag_move_sub);
         drawFitText(c, rsRole, 606, 362, 360, 13f, cText, true, Paint.Align.LEFT);
         drawFitText(c, rsSub, 606, 379, 360, 11.5f, cMuted, false, Paint.Align.LEFT);
-        drawFitText(c, stickClickLine(entries, "R3", mod), 606, 396, 360, 11.5f, cAccent, false, Paint.Align.LEFT);
+        drawFitText(c, stickClickLine(entries, "R3", mod), 606, 396, 360, 11.5f, cSoft, false, Paint.Align.LEFT);
 
         c.restore();
     }
@@ -533,10 +533,10 @@ final class GamepadDiagramView extends View {
         path.close();
         fill.setColor(cSelected);
         c.drawPath(path, fill);
-        stroke.setColor(cAccent);
-        stroke.setStrokeWidth(2f);
+        stroke.setColor(cSoft);
+        stroke.setStrokeWidth(1.8f);
         c.drawPath(path, stroke);
-        drawFitText(c, label, left ? 387 : 593, 112, 44, 10.5f, cAccent, true, Paint.Align.CENTER);
+        drawFitText(c, label, left ? 387 : 593, 112, 44, 10.5f, cText, true, Paint.Align.CENTER);
     }
 
     private void drawBumper(Canvas c, boolean left, String label) {
@@ -570,7 +570,7 @@ final class GamepadDiagramView extends View {
 
         fill.setColor(cSelected);
         c.drawCircle(cx, cy, 13, fill);
-        stroke.setColor(cAccent);
+        stroke.setColor(cBorder);
         stroke.setStrokeWidth(1.8f);
         c.drawCircle(cx, cy, 13, stroke);
 

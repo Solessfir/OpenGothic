@@ -28,8 +28,7 @@ final class TouchDiagramView extends View {
     private final RectF rect = new RectF();
     private final Path path = new Path();
 
-    private final int cGround, cSurface, cSelected, cBorder, cBorderSoft, cText, cSoft, cMuted, cDim, cAccent;
-    private final int cBlue = 0xFF5EA9E6;
+    private final int cGround, cSurface, cSelected, cBorder, cBorderSoft, cText, cSoft, cMuted, cDim;
 
     TouchDiagramView(Context context) {
         super(context);
@@ -42,7 +41,6 @@ final class TouchDiagramView extends View {
         cSoft = ContextCompat.getColor(context, R.color.og_soft);
         cMuted = ContextCompat.getColor(context, R.color.og_muted);
         cDim = ContextCompat.getColor(context, R.color.og_dim);
-        cAccent = ContextCompat.getColor(context, R.color.og_accent);
 
         fill.setStyle(Paint.Style.FILL);
         stroke.setStyle(Paint.Style.STROKE);
@@ -108,24 +106,24 @@ final class TouchDiagramView extends View {
         c.drawCircle(228, 184, 5, stroke);
 
         // Left half: movement stick zone
-        fill.setColor(0x0DE07A3F);
+        fill.setColor(0x0AEEE8DE);
         rect.set(218, 42, 488, 326);
         c.drawRoundRect(rect, 14, 14, fill);
         dash.setColor(cBorder);
         dash.setStrokeWidth(1.2f);
         c.drawRoundRect(rect, 14, 14, dash);
 
-        dash.setColor(cAccent);
-        dash.setStrokeWidth(1.6f);
+        dash.setColor(cSoft);
+        dash.setStrokeWidth(1.5f);
         c.drawCircle(348, 214, 50, dash);
         fill.setColor(cSelected);
         c.drawCircle(348, 214, 18, fill);
-        stroke.setColor(cAccent);
-        stroke.setStrokeWidth(2f);
+        stroke.setColor(cSoft);
+        stroke.setStrokeWidth(1.8f);
         c.drawCircle(348, 214, 18, stroke);
 
         // Stick directional arrows
-        fill.setColor(cAccent);
+        fill.setColor(cMuted);
         drawTriangle(c, 348, 152, 343, 161, 353, 161);
         drawTriangle(c, 348, 276, 343, 267, 353, 267);
         drawTriangle(c, 286, 214, 295, 209, 295, 219);
@@ -136,15 +134,15 @@ final class TouchDiagramView extends View {
         drawFitText(c, ctx.getString(R.string.og_touch_diag_left_sub2), 348, 116, 246, 11f, cMuted, false, Paint.Align.CENTER);
 
         // Right half: look & steer zone
-        fill.setColor(0x0B5EA9E6);
+        fill.setColor(0x06EEE8DE);
         rect.set(494, 42, 762, 326);
         c.drawRoundRect(rect, 14, 14, fill);
         dash.setColor(cBorderSoft);
         dash.setStrokeWidth(1.2f);
         c.drawRoundRect(rect, 14, 14, dash);
 
-        stroke.setColor(cBlue);
-        stroke.setStrokeWidth(1.8f);
+        stroke.setColor(cSoft);
+        stroke.setStrokeWidth(1.6f);
         c.drawLine(556, 148, 620, 148, stroke);
         c.drawLine(556, 148, 564, 143, stroke);
         c.drawLine(556, 148, 564, 153, stroke);
@@ -181,12 +179,12 @@ final class TouchDiagramView extends View {
 
         // Lower-right arc: Use/Attack, Draw, Jump, Block
         fill.setColor(cSelected);
-        stroke.setColor(cAccent);
+        stroke.setColor(cText);
         stroke.setStrokeWidth(2f);
         c.drawCircle(722, 278, 32, fill);
         c.drawCircle(722, 278, 32, stroke);
         drawFitText(c, ctx.getString(R.string.og_touch_diag_use), 722, 276, 54, 10.5f, cText, true, Paint.Align.CENTER);
-        drawFitText(c, ctx.getString(R.string.og_pad_attack), 722, 289, 54, 9.5f, cAccent, false, Paint.Align.CENTER);
+        drawFitText(c, ctx.getString(R.string.og_pad_attack), 722, 289, 54, 9.5f, cSoft, false, Paint.Align.CENTER);
 
         stroke.setColor(cSoft);
         stroke.setStrokeWidth(1.6f);
@@ -210,17 +208,17 @@ final class TouchDiagramView extends View {
         stroke.setColor(cDim);
         c.drawLine(752, 70, 798, 70, stroke);
         drawFitText(c, ctx.getString(R.string.og_pad_pause), 806, 67, 166, 12.5f, cText, true, Paint.Align.LEFT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_menu_hold), 806, 82, 166, 11f, cAccent, false, Paint.Align.LEFT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_menu_hold), 806, 82, 166, 11f, cSoft, false, Paint.Align.LEFT);
 
         c.drawLine(752, 110, 798, 110, stroke);
         drawFitText(c, ctx.getString(R.string.og_pad_inventory), 806, 107, 166, 12.5f, cText, true, Paint.Align.LEFT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_inv_hold), 806, 122, 166, 11f, cAccent, false, Paint.Align.LEFT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_inv_hold), 806, 122, 166, 11f, cSoft, false, Paint.Align.LEFT);
 
         c.drawLine(724, 188, 798, 188, stroke);
         drawFitText(c, ctx.getString(R.string.og_pad_draw), 806, 185, 166, 12.5f, cText, true, Paint.Align.LEFT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_draw_hold), 806, 200, 166, 11f, cAccent, false, Paint.Align.LEFT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_draw_hold), 806, 200, 166, 11f, cSoft, false, Paint.Align.LEFT);
 
-        stroke.setColor(cAccent);
+        stroke.setColor(cSoft);
         c.drawLine(756, 278, 798, 278, stroke);
         drawFitText(c, ctx.getString(R.string.og_touch_diag_use_attack), 806, 272, 166, 12.5f, cText, true, Paint.Align.LEFT);
         drawFitText(c, ctx.getString(R.string.og_touch_diag_use_sub1), 806, 287, 166, 11f, cMuted, false, Paint.Align.LEFT);
@@ -237,7 +235,7 @@ final class TouchDiagramView extends View {
         drawFitText(c, ctx.getString(R.string.og_pad_jump), 684, 362, 260, 12f, cText, true, Paint.Align.LEFT);
 
         // Left external callout: multi-finger gestures
-        drawFitText(c, ctx.getString(R.string.og_controls_gestures_title), 184, 84, 174, 12.5f, cAccent, true, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_controls_gestures_title), 184, 84, 174, 12.5f, cText, true, Paint.Align.RIGHT);
         drawFitText(c, ctx.getString(R.string.og_touch_diag_g1), 184, 108, 174, 11f, cSoft, false, Paint.Align.RIGHT);
         drawFitText(c, ctx.getString(R.string.og_touch_diag_g2), 184, 128, 174, 11f, cSoft, false, Paint.Align.RIGHT);
         drawFitText(c, ctx.getString(R.string.og_touch_diag_g3), 184, 148, 174, 11f, cSoft, false, Paint.Align.RIGHT);

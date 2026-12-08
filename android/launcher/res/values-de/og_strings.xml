@@ -193,8 +193,8 @@
     <string name="og_controls_view_layout">Schema</string>
     <string name="og_controls_view_rebind">Belegung</string>
     <string name="og_controls_customize_buttons">Anpassen →</string>
-    <string name="og_controls_touch_tip">Tipp: Kamera- und Drehgeschwindigkeit im Spiel unter Optionen › Spieleinstellungen › Camera &amp; turn speed anpassen. Menü halten für HUD bearbeiten.</string>
-    <string name="og_controls_gamepad_tip">Tipp: Kamerageschwindigkeit im Spiel unter Optionen › Spieleinstellungen › Camera &amp; turn speed anpassen. Menü halten für die Tastenübersicht.</string>
+    <string name="og_controls_touch_tip">Tipp: Mausempfindlichkeit im Spiel (Optionen › Steuerung) regelt Kamera- und Drehgeschwindigkeit. Menü halten für HUD bearbeiten.</string>
+    <string name="og_controls_gamepad_tip">Tipp: Mausempfindlichkeit im Spiel (Optionen › Steuerung) regelt die Kamerageschwindigkeit. Menü halten für die Tastenübersicht.</string>
     <string name="og_touch_diag_left_title">LINKE HÄLFTE · BEWEGEN</string>
     <string name="og_touch_diag_left_sub1">Unsichtbarer Stick unter dem Daumen</string>
     <string name="og_touch_diag_left_sub2">Kurz ziehen: gehen · Weit: rennen</string>

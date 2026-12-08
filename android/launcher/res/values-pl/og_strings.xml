@@ -193,8 +193,8 @@
     <string name="og_controls_view_layout">Schemat</string>
     <string name="og_controls_view_rebind">Przypisz</string>
     <string name="og_controls_customize_buttons">Dostosuj →</string>
-    <string name="og_controls_touch_tip">Wskazówka: czułość kamery i obrotu ustawisz w grze w Opcje › Gra › Camera &amp; turn speed. Przytrzymaj Menu, aby edytować HUD.</string>
-    <string name="og_controls_gamepad_tip">Wskazówka: czułość kamery ustawisz w grze w Opcje › Gra › Camera &amp; turn speed. Przytrzymaj Menu, aby włączyć podgląd przycisków.</string>
+    <string name="og_controls_touch_tip">Wskazówka: Czułość myszy w grze (Opcje › Sterowanie) reguluje prędkość kamery i obrotu. Przytrzymaj Menu, aby edytować HUD.</string>
+    <string name="og_controls_gamepad_tip">Wskazówka: Czułość myszy w grze (Opcje › Sterowanie) reguluje prędkość kamery. Przytrzymaj Menu, aby włączyć podgląd przycisków.</string>
     <string name="og_touch_diag_left_title">LEWA STRONA · RUCH I OBRÓT</string>
     <string name="og_touch_diag_left_sub1">Niewidzialny drążek pod kciukiem</string>
     <string name="og_touch_diag_left_sub2">Krótki ruch: chód · Dalszy: bieg</string>
