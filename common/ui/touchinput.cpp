@@ -467,6 +467,12 @@ void TouchInput::setMenuOpen(bool open) {
   update();
   }
 
+void TouchInput::setDocumentOpen(bool open) {
+  if(documentOpen==open) return;
+  documentOpen=open;
+  update();
+  }
+
 void TouchInput::setButtonsHidden(bool hidden) {
   if(buttonsHidden==hidden) return;
   buttonsHidden=hidden;
@@ -582,9 +588,10 @@ bool TouchInput::buttonShown(size_t index) const {
     return true;
   if(places[index].hidden)
     return false;
-  // The inventory needs no buttons: cells are tapped directly and a tap on free space closes it
+  // The inventory needs no buttons: cells are tapped directly and a tap on free space closes it.
+  // Documents keep Back and let free-space taps close them, without an unused Accept button blocking the right side.
   if(uiActive)
-    return !inventoryNavigation && (c==Command::Back || c==Command::Accept);
+    return !inventoryNavigation && (c==Command::Back || (!documentOpen && c==Command::Accept));
   // Jump and Draw do nothing in the water, so their space turns the camera instead
   if(swimming && (c==Command::Jump || c==Command::Weapon || c==Command::Bow))
     return false;
@@ -629,7 +636,7 @@ void TouchInput::drawControls(Painter& p) {
                    "touch_health.png","touch_mana.png","touch_stats.png","touch_journal.png"})
       textures.push_back(Resources::loadTexturePm(TouchAsset::pixmap(name)));
     }
-  // Nothing over game menus, videos and loading screens; dialogue and documents keep Back and Accept
+  // Nothing over game menus, videos and loading screens; dialogue keeps Back and Accept, documents keep Back
   if(menuOpen)
     return;
 

@@ -22,7 +22,7 @@ An already-held stick or button cannot take control back until released and used
 A touch slightly outside a button still presses it, and a touch between two buttons goes to the nearer one.
 The buttons can be moved, resized and hidden in the [HUD editor](#hud-editor).
 In the inventory, tap an item to select it and tap it again to use, equip or take it. Hold a weapon, potion, food or a document in your own inventory to add it to the equipment wheel, or hold it again to remove it. Picking a potion, food or a document on the wheel uses it, with the weapon put away. By default the wheel shows only your equipped melee/ranged weapons, assigned spells, and items you added. Tap free space to close the inventory.
-Dialogue and documents show only Back (Menu) and Accept (the corner button); game menus are tapped directly, and a tap outside a menu closes it, including the stats and journal screens. No controls are drawn while loading.
+Dialogue shows only Back (Menu) and Accept (the corner button); documents keep Back and close when you tap empty space outside the page. Game menus are tapped directly, and a tap outside a menu closes it, including the stats and journal screens. No controls are drawn while loading.
 In dialogue, tap a choice to pick it, or tap anywhere else to skip the current line. A tap also skips a video or the chapter screen.
 Guide text and FPS stay clear of the phone's camera cutout, and the buttons stay inside the safe area.
 You can move and look with separate fingers.

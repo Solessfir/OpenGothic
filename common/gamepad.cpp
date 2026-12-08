@@ -539,6 +539,7 @@ void MainWindow::tickGamepad() {
     }
   mobileUi.setMenuOpen(rootMenu.isActive() || video.isActive() || chapter.isActive() || console.isActive() ||
                        Gothic::inst().checkLoading()!=Gothic::LoadState::Idle);
+  mobileUi.setDocumentOpen(document.isActive() && !rootMenu.isActive() && !video.isActive() && !chapter.isActive());
   mobileUi.setLockPicking(inventory.isOpen()==InventoryMenu::State::LockPicking);
   mobileUi.setTransformed(touchPlayer!=nullptr && touchPlayer->isTransformed());
   const Item* touchSpell = touchWeapon==WeaponState::Mage ? touchPlayer->inventory().activeWeapon() : nullptr;

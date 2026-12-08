@@ -15,8 +15,34 @@ DocumentMenu::DocumentMenu(const KeyCodec& key)
   cursor = Resources::loadTexture("U.TGA");
   }
 
+bool DocumentMenu::PageMask::isOpaque(int x, int y) const {
+  if(!valid || x<0 || y<0 || x>=w || y>=h)
+    return false;
+  const size_t bit = size_t(y)*size_t(w)+size_t(x);
+  return (opaque[bit>>3] & (uint8_t(1)<<(bit&7)))!=0;
+  }
+
 void DocumentMenu::show(const DocumentMenu::Show &doc) {
   document = doc;
+  pageMasks.clear();
+  pageMasks.reserve(document.pages.size());
+  for(auto& i:document.pages) {
+    PageMask mask;
+    auto pm = Resources::loadTexturePixmap((i.flg&F_Backgr) ? i.img : document.img);
+    if(!pm.isEmpty() && pm.w()>0 && pm.h()>0 && pm.format()==TextureFormat::RGBA8) {
+      mask.w = int(pm.w());
+      mask.h = int(pm.h());
+      const size_t pixels = size_t(mask.w)*size_t(mask.h);
+      mask.opaque.assign((pixels+7)/8,0);
+      const auto* rgba = static_cast<const uint8_t*>(pm.data());
+      for(size_t p=0;p<pixels;++p) {
+        if(rgba[p*4+3]>=32)
+          mask.opaque[p>>3] |= uint8_t(1)<<(p&7);
+        }
+      mask.valid = true;
+      }
+    pageMasks.push_back(std::move(mask));
+    }
   active   = true;
   update();
   }
@@ -25,6 +51,7 @@ void DocumentMenu::close() {
   if(!active)
     return;
   active=false;
+  pageMasks.clear();
 
   if(auto pl = Gothic::inst().player())
     pl->setInteraction(nullptr);
@@ -70,14 +97,21 @@ bool DocumentMenu::hasPageAt(Point pos) const {
   int   x = 0, y = 0;
   computeLayout(scale,k,x,y);
 
-  for(auto& i:document.pages) {
-    auto back = Resources::loadTexture((i.flg&F_Backgr) ? i.img : document.img);
+  for(size_t idx=0;idx<document.pages.size();++idx) {
+    auto& i    = document.pages[idx];
+    auto  back = Resources::loadTexture((i.flg&F_Backgr) ? i.img : document.img);
     if(!back)
       continue;
     const int pw = int(k*scale*float(back->w()));
     const int ph = int(  scale*float(back->h()));
-    if(Rect(x,y,pw,ph).contains(pos))
-      return true;
+    if(Rect(x,y,pw,ph).contains(pos)) {
+      if(idx>=pageMasks.size() || !pageMasks[idx].valid)
+        return true;
+      const int tx = int(int64_t(pos.x-x)*pageMasks[idx].w/std::max(pw,1));
+      const int ty = int(int64_t(pos.y-y)*pageMasks[idx].h/std::max(ph,1));
+      if(pageMasks[idx].isOpaque(tx,ty))
+        return true;
+      }
     x += pw;
     }
   return false;

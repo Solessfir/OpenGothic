@@ -1136,6 +1136,50 @@ Texture2d Resources::loadTexturePm(const Pixmap &pm) {
   return inst->dev.texture(pm);
   }
 
+Pixmap Resources::loadTexturePixmap(std::string_view name) {
+  if(name.empty())
+    return Pixmap();
+
+  if(FileExt::hasExt(name,"TGA")) {
+    auto nameAlt = std::string(name);
+    nameAlt.resize(nameAlt.size()+2);
+    std::memcpy(&nameAlt[0]+nameAlt.size()-6,"-C.TEX",6);
+
+    if(const auto* entry = Resources::vdfsIndex().find(nameAlt)) {
+      try {
+        zenkit::Texture tex;
+        auto reader = entry->open_read();
+        tex.load(reader.get());
+        auto rgba = tex.as_rgba8(0);
+        Pixmap pm(tex.width(),tex.height(),TextureFormat::RGBA8);
+        if(rgba.size()==size_t(pm.w())*size_t(pm.h())*4) {
+          std::memcpy(pm.data(),rgba.data(),rgba.size());
+          return pm;
+          }
+        }
+      catch(...) {
+        }
+      }
+    }
+
+  if(const auto* entry = Resources::vdfsIndex().find(name)) {
+    try {
+      auto reader = entry->open_read();
+      std::vector<uint8_t> raw;
+      reader->seek(0,zenkit::Whence::END);
+      raw.resize(reader->tell());
+      reader->seek(0,zenkit::Whence::BEG);
+      reader->read(raw.data(),raw.size());
+      Tempest::MemReader rd(raw.data(),raw.size());
+      Pixmap pm(rd);
+      return Pixmap(pm,TextureFormat::RGBA8);
+      }
+    catch(...) {
+      }
+    }
+  return Pixmap();
+  }
+
 Material Resources::loadMaterial(const zenkit::Material& src, bool enableAlphaTest) {
   return Material(src,enableAlphaTest);
   }

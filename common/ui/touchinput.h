@@ -74,6 +74,7 @@ class TouchInput : public Tempest::Widget {
     // Opacity 0 draws nothing; the buttons still work
     void            setButtonStyle(bool labels, float opacity);
     void            setMenuOpen(bool open);
+    void            setDocumentOpen(bool open);
     void            setButtonsHidden(bool hidden);
     void            setDebugLeftInset(int inset);
     void            setDebugSafeArea(Tempest::Rect area);
@@ -208,6 +209,7 @@ class TouchInput : public Tempest::Widget {
     bool            buttonLabels = true;
     float           buttonOpacity = 1.f;
     bool            menuOpen = false;
+    bool            documentOpen = false;
     bool            buttonsHidden = false;
     ButtonPlace     places[std::size(Buttons)];
     bool            layoutEditing = false;

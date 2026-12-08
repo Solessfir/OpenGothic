@@ -49,9 +49,18 @@ class DocumentMenu : public Tempest::Widget {
     void paintEvent(Tempest::PaintEvent& e);
 
   private:
+    struct PageMask {
+      int                  w = 0;
+      int                  h = 0;
+      std::vector<uint8_t> opaque;
+      bool                 valid = false;
+      bool                 isOpaque(int x, int y) const;
+      };
+
     void                      computeLayout(float& scale, float& k, int& x, int& y) const;
 
     DocumentMenu::Show        document;
+    std::vector<PageMask>     pageMasks;
     const KeyCodec&           keycodec;
     const Tempest::Texture2d* cursor = nullptr;
     bool                      active = false;
