@@ -26,6 +26,9 @@ vec3 acesTonemap(vec3 x) {
   }
 
 vec3 acesTonemapInv(vec3 x) {
+  // Clamp breaks FMA folding of textureAlbedo's linear*0.78+0.001 into the polynomial below,
+  // which otherwise crashes the Samsung Xclipse 940 shader compiler (SCInst.cpp:SetDstOperand).
+  x = clamp(x, vec3(0.0), vec3(1.0));
   // Narkowicz 2015, "ACES Filmic Tone Mapping Curve"
   const float a = 2.51;
   const float b = 0.03;
