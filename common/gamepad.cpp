@@ -645,7 +645,7 @@ void MainWindow::tickGamepad() {
     const bool moving = analogMovement ? followMovement.first != 0.f || followMovement.second != 0.f : movement > 0.35f;
     const float followSpeed=camera->followSpeed();
     if(auto pl = Gothic::inst().player(); pl!=nullptr && !player.isPressed(KeyCodec::LookBack) &&
-       !camera->isFirstPerson() && (locked || (touchLookIdle>uint64_t(800.f/followSpeed) && moving))) {
+       !camera->isFirstPerson() && (locked || (swimming && touchLookIdle>uint64_t(800.f/followSpeed) && moving))) {
       const float follow = CameraMath::followYawDelta(camera->spin().y,pl->rotation(),dtSec*followSpeed,options.cameraSmoothing,
                                                     locked ? 1.f : movement);
       camera->onRotateMouse(PointF(0.f,follow));
@@ -780,8 +780,8 @@ void MainWindow::tickGamepad() {
   const auto followMovement = lockedGround || swimming ? movement : ground;
   const bool moving = followMovement.first != 0.f || followMovement.second != 0.f;
   if(pl && !player.isPressed(KeyCodec::LookBack) && !camera->isFirstPerson() &&
-     (player.lockedTarget()!=nullptr || (options.cameraAssist && moving &&
-                                       controllerLookIdle>uint64_t(800.f/followSpeed)))) {
+     (locked || (swimming && options.cameraAssist && moving &&
+                 controllerLookIdle>uint64_t(800.f/followSpeed)))) {
     // Gentle movement should produce gentle camera assistance, without disabling stationary lock tracking.
     const float strength=player.lockedTarget()!=nullptr?1.f:magnitude;
     const float yaw=CameraMath::followYawDelta(camera->spin().y,pl->rotation(),dtSec*followSpeed,options.cameraSmoothing,strength);

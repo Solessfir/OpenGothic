@@ -1730,15 +1730,10 @@ void MainWindow::tickCamera(uint64_t dt) {
     else if(inventory.isActive()) {
       camera.setTarget(pos);
       }
-#if defined(__ANDROID__)
-    // Both Android input paths own camera yaw; do not overwrite touch look with character facing.
-    // In first person the view is the character's: look input turns the character, as the mouse does.
-    else if(pl!=nullptr && pl->interactive()==nullptr && !pl->isDown() && !camera.isFirstPerson()) {
-      camera.setTarget(pos);
-      }
-#elif defined(OPENGOTHIC_GAMEPAD)
-    // The right stick owns camera yaw, as on Android
-    else if(controllerConnected && pl!=nullptr && pl->interactive()==nullptr && !pl->isDown() && !camera.isFirstPerson()) {
+#if defined(OPENGOTHIC_GAMEPAD)
+    // Target lock smooths camera yaw toward the hero's facing instead of snapping between targets.
+    else if(player.lockedTarget()!=nullptr && pl!=nullptr && pl->interactive()==nullptr && !pl->isDown() &&
+            !camera.isFirstPerson() && !pl->isSwim() && !pl->isDive()) {
       camera.setTarget(pos);
       }
 #endif
