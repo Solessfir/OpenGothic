@@ -1269,7 +1269,6 @@ void PlayerControl::implMove(uint64_t dt) {
     if(touchTurn!=0.f) {
       rot-=controllerTurnSpeed*float(dt)/1000.f*touchTurn;
       rotation=touchTurn>0.f ? 1 : -1;
-      rotMouse=0;
       }
     if(this->wantsToTurnLeft()) {
       rot += rspeed;

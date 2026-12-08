@@ -1209,8 +1209,12 @@ bool TouchInput::tryGesture(int pointer, const Touch& second) {
   if(!gesturesEnabled || uiActive || touches.size()!=1) return false;
   auto& [firstId,first]=*touches.begin();
   if(first.role!=Role::Move && first.role!=Role::Look && first.role!=Role::Button) return false;
-  const auto travel=first.last-first.anchor;
-  const float slop=tapSlop();
+  const auto  travel     = first.last-first.anchor;
+  const float slop       = tapSlop();
+  const bool  sameSide   = (first.anchor.x<w()/2)==(second.anchor.x<w()/2);
+  const float separation = std::hypot(float(second.anchor.x-first.anchor.x),float(second.anchor.y-first.anchor.y));
+  if(!TwoFingerSwipe::closeEnough(sameSide,separation,float(std::min(w(),h()))*0.55f))
+    return false;
   if(!TwoFingerSwipe::canPair(second.pressedAt-first.pressedAt,std::hypot(float(travel.x),float(travel.y)),slop))
     return false;
   gestureFirst=firstId;

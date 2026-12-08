@@ -14,6 +14,9 @@ int main() {
     check(canPair(300,5,12),"Staggered finger placement can still start a swipe");
     check(!canPair(351,0,12),"An extra finger on an established stick is not a gesture");
     check(!canPair(100,13,12),"A moving first finger cannot become a two-finger gesture");
+    check(closeEnough(true,900,594),"Two fingers on the same half can always pair");
+    check(closeEnough(false,200,594),"Two close fingers straddling the center can pair for potion swipes");
+    check(!closeEnough(false,1400,594),"Opposite thumbs on the move and look halves never pair as a swipe");
     check(direction(0,-60,0,-60,60,250)==-1,"Two upward fingers recognize up");
     check(direction(0,60,0,60,60,250)==1,"Two downward fingers recognize down");
     check(direction(10,80,-15,65,60,300)==1,"Small independent sideways drift is allowed");

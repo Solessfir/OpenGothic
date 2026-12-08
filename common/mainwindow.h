@@ -244,7 +244,9 @@ class MainWindow : public Tempest::Window {
     TouchInput                mobileUi;
     bool                      touchWheelOwned=false;
     bool onTouchWheel(TouchInput::Command command, TouchInput::WheelPhase phase, Tempest::Point pos);
+    static constexpr uint64_t TouchLookSteerHoldMs=150;
     uint64_t                  touchLookIdle=0;
+    uint64_t                  touchLookSteerIdle=TouchLookSteerHoldMs;
     bool                      touchMovementBlocked=false;
     std::optional<KeyCodec::ActionMapping> touchHeldAction;
     std::optional<KeyCodec::ActionMapping> touchTapRelease;

@@ -416,6 +416,7 @@ void MainWindow::setControllerInput(bool enabled) {
   touchWheelOwned=false;
   touchMovementBlocked=false;
   touchLookIdle=0;
+  touchLookSteerIdle=TouchLookSteerHoldMs;
 #endif
   if(!enabled) controllerBindings.reset(controllerButtons);
   controllerButtons=0;
@@ -574,8 +575,15 @@ void MainWindow::tickGamepad() {
       touchMovementBlocked = true;
       player.setGamepadAxis(0.f,0.f);
       touchLookIdle = 0;
+      touchLookSteerIdle = TouchLookSteerHoldMs;
       return;
       }
+    if(!mobileUi.isLooking())
+      touchLookSteerIdle = TouchLookSteerHoldMs;
+    else if(look.x!=0)
+      touchLookSteerIdle = 0;
+    else
+      touchLookSteerIdle = std::min(touchLookSteerIdle+dt,TouchLookSteerHoldMs);
     if(touchMove==PointF())
       touchMovementBlocked = false;
     const auto raw    = touchMovementBlocked ? PointF() : touchMove;
@@ -610,8 +618,9 @@ void MainWindow::tickGamepad() {
         const float turnSpeed=options.touchTurnSpeed*std::max(0.2f,Gothic::settingsGetF("GAME","mouseSensitivity"))/0.5f;
         // Walk or run follows the whole drag distance, so a wide turn keeps running
         const float travel=ground.second!=0.f ? std::hypot(raw.x,raw.y) : 0.f;
-        // While the look side is dragged it steers, and the stick only moves forward or back
-        player.setTurnMovement(mobileUi.isLooking() ? 0.f : ground.first,ground.second,controllerBindings.automaticWalk(0.f,travel,false,true),turnSpeed);
+        // While the look side is actively dragged it steers, and the stick only moves forward or back
+        const bool lookSteering = mobileUi.isLooking() && touchLookSteerIdle<TouchLookSteerHoldMs;
+        player.setTurnMovement(lookSteering ? 0.f : ground.first,ground.second,controllerBindings.automaticWalk(0.f,travel,false,true),turnSpeed);
         }
       }
     else {

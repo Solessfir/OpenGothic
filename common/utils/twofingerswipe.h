@@ -9,6 +9,11 @@ inline bool canPair(uint64_t elapsed, float firstTravel, float slop) {
   return elapsed<=350 && firstTravel<=slop;
   }
 
+// Opposite thumbs placed on the move and look halves must not hijack each other as a two-finger swipe.
+inline bool closeEnough(bool sameSide, float separation, float maxCrossSideSeparation) {
+  return sameSide || separation<=maxCrossSideSeparation;
+  }
+
 // Both fingers must travel vertically in the same direction; pinches and one-finger drags do not qualify.
 inline int direction(float x0, float y0, float x1, float y1, float threshold, uint64_t elapsed) {
   if(elapsed>700 || std::abs(y0)<threshold || std::abs(y1)<threshold ||
