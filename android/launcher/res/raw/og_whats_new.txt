@@ -1,3 +1,17 @@
+0.8.4
+- Much faster geometry and shadow rendering on Adreno 740+ and Samsung Xclipse 940
+- Lower-detail mesh LODs for distant objects and shadows
+- Every-frame shadows at full prop detail on Adreno 740+ instead of alternating cascades
+- Fixed distant tree and forest shadows disappearing when rotating the camera
+- Fixed a shader compiler crash on Samsung Xclipse 940
+- Unified Controls screen with Touch and live Gamepad diagrams
+- Updated default gamepad bindings and fixed classic combat stance and steering
+- Fixed dual-thumb touch steering drops and kept unlocked camera aligned with hero facing
+- Equipment wheel shows only equipped weapons, assigned spells and pinned items
+- Optional Stats and Journal touch buttons in Edit HUD
+- Tap empty space around open documents (letters, books, maps) to close them
+- Gameplay fixes: dying NPCs no longer get stuck on furniture, fixed NPC view-angle checks and mod dialogue lookup
+
 0.8.3
 - Reduced vertical camera shake while running
 - The camera follows the hero during light turns on touch and gamepad

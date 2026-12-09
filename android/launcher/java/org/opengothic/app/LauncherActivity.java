@@ -291,7 +291,6 @@ public final class LauncherActivity extends AppCompatActivity {
         findViewById(R.id.og_root).setAlpha(1.f);
         hideSystemBars();
         refreshLibrary(false);
-        if (Updates.justUpdated(this)) showWhatsNew();
         Updates.check(this);
         askInstallPermission();
         offerReport();
