@@ -35,7 +35,7 @@ if hw is not None and not hw['xwayland']:
     def hypr(lua):
         subprocess.run(['hyprctl', 'dispatch', lua], capture_output=True)
     def key(name, press, shift=False):
-        hypr("hl.dsp.send_key_state({ key = '%s', state = '%s', window = '%s' })" % (name, 'down' if press else 'up', target))
+        hypr("hl.dsp.send_key_state({ mods = '%s', key = '%s', state = '%s', window = '%s' })" % ('SHIFT' if shift else '', name, 'down' if press else 'up', target))
     def tap(name, shift=False):
         hypr("hl.dsp.send_shortcut({ mods = '%s', key = '%s', window = '%s' })" % ('SHIFT' if shift else '', name, target))
         time.sleep(0.04)
