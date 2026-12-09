@@ -511,6 +511,15 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
     return true;
     }
 
+  if(npc.isPlayer() && gValid && !grav && (dp.x!=0.f || dp.z!=0.f) && ground-pos.y>stepHeight()) {
+    // The ground ray starts at chest height, so it can hit a grate or ledge overhead. That is no step to climb.
+    // NPCs keep being lifted out of the ground, so one placed below it does not stay stuck
+    npc.setPosition(pos0);
+    info.preFall = false;
+    onMoveFailed(dp,info,dt);
+    return false;
+    }
+
   if(gValid && dY <= stickThreshold && fall.speed.y<=0.f) {
     const float gpos = std::max(npc.position().y, ground);
     if(gpos + knee <= water) {
@@ -528,6 +537,12 @@ bool MoveAlgo::implTick(uint64_t dt, MvFlags moveFlg) {
       }
     if(ground>=pos.y) {
       // inside ground
+      if(!hasHeadroom(pos,-dY)) {
+        npc.setPosition(pos0);
+        info.preFall = false;
+        onMoveFailed(dp,info,dt);
+        return false;
+        }
       // npc.setPosition(adjPos);
       npc.tryMove(Tempest::Vec3(0,-dY,0));
       return true;
@@ -656,6 +671,28 @@ bool MoveAlgo::testSlide(const Tempest::Vec3& pos, const Tempest::Vec3& norm, Dy
   if(!npc.testMove(pos+slide*gravity*0.15f))
     return false;
   return true;
+  }
+
+bool MoveAlgo::hasHeadroom(const Tempest::Vec3& pos, float lift) const {
+  // The body shape ends below the head and is narrower than the shoulders, so it fits through a grate.
+  // Check above it before the hero steps up
+  if(!npc.isPlayer())
+    return true;
+  auto bbox = npc.bBox();
+  auto col  = npc.bBoxCol();
+  if(bbox==nullptr || col==nullptr)
+    return true;
+  const float r      = std::max(bbox[1].x-bbox[0].x, bbox[1].z-bbox[0].z)*0.5f;
+  const float bottom = pos.y + (col[1].y-col[0].y);
+  const float top    = pos.y + (bbox[1].y-bbox[0].y);
+  if(top<=bottom)
+    return true;
+  // Only a step that pushes the head deeper into a mover blocks; a head that grazes one keeps walking
+  const Tempest::Vec3 half   = {r, (top-bottom)*0.5f, r};
+  const Tempest::Vec3 now    = {pos.x, (bottom+top)*0.5f, pos.z};
+  auto&               physic = *npc.world().physic();
+  const float         after  = physic.ceilingDepth(now+Tempest::Vec3(0,lift,0),half);
+  return after<5.f || after<=physic.ceilingDepth(now,half);
   }
 
 float MoveAlgo::stepHeight() const {

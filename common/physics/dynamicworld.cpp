@@ -5,6 +5,8 @@
 #include "physicvbo.h"
 #include "graphics/mesh/skeleton.h"
 
+#include <BulletCollision/CollisionShapes/btBoxShape.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cassert>
@@ -749,6 +751,40 @@ DynamicWorld::RayLandResult DynamicWorld::sweep(const Tempest::Vec3& from, const
 
   world->raySweep(from,to,R,callback);
   return toResult(callback, to, callback.matId, callback.sector);
+  }
+
+float DynamicWorld::ceilingDepth(const Tempest::Vec3& center, const Tempest::Vec3& halfSize) const {
+  // Only movers count: gates and grates are barriers by design, while the level and static objects stay as they were.
+  // Contacts pushing sideways are walls
+  struct CallBack:btCollisionWorld::ContactResultCallback {
+    float depth = 0;
+
+    bool needsCollision(btBroadphaseProxy* proxy0) const override {
+      auto obj=reinterpret_cast<btCollisionObject*>(proxy0->m_clientObject);
+      if(obj->getUserIndex()==C_Movable)
+        return ContactResultCallback::needsCollision(proxy0);
+      return false;
+      }
+
+    btScalar addSingleResult(btManifoldPoint& p, const btCollisionObjectWrapper*, int, int, const btCollisionObjectWrapper*, int, int) override {
+      if(std::abs(p.m_normalWorldOnB.y())>0.7f)
+        depth = std::max(depth, -p.getDistance()*100.f);
+      return 0;
+      }
+    };
+
+  btBoxShape        shape(CollisionWorld::toMeters(halfSize));
+  btCollisionObject probe;
+  btTransform       tr;
+  tr.setIdentity();
+  tr.setOrigin(CollisionWorld::toMeters(center));
+  probe.setCollisionShape(&shape);
+  probe.setWorldTransform(tr);
+
+  CallBack callback;
+  world->updateAabbs();
+  world->contactTest(&probe, callback);
+  return callback.depth;
   }
 
 DynamicWorld::RayWaterResult DynamicWorld::waterRay(const Tempest::Vec3& from, float stepHeight) const {
