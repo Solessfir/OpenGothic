@@ -1247,7 +1247,7 @@ public final class LauncherActivity extends AppCompatActivity {
                     }
                     sendReport(game, problem, note.getText().toString().trim(), suggestion, attached[0], new java.util.ArrayList<>(shots));
                 })
-                .setNegativeButton(problem != null ? R.string.og_not_now : R.string.og_cancel, null)
+                .setNegativeButton(R.string.og_cancel, null)
                 .create();
         int pad = Math.round(20 * getResources().getDisplayMetrics().density);
         // On a short landscape screen even that can be too tall, so the whole page scrolls too
