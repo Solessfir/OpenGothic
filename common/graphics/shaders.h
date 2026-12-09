@@ -56,6 +56,7 @@ class Shaders {
     Tempest::ComputePipeline shadowMask, shadowPenumbra, shadowBlurH, shadowBlurV;
     Tempest::ComputePipeline shadowMaskRt, shadowBlurHRt, shadowBlurVRt;
     Tempest::RenderPipeline  ambientLight, ambientLightSsao, ambientLightSurf;
+    Tempest::RenderPipeline  drawDbgNumber;
 
     Tempest::ComputePipeline copyBuf, copyBufRange;
     Tempest::ComputePipeline copyImg;

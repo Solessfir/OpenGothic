@@ -49,6 +49,7 @@ class Renderer final {
 
     void dbgDraw(Tempest::Painter& painter);
     void logSettings() const;
+    void drawDbgCounters(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
 
     Tempest::Attachment screenshoot(uint8_t frameId, Tempest::Size size);
 

@@ -693,11 +693,9 @@ DynamicWorld::DynamicWorld(World* owner, std::shared_ptr<const Landscape> data) 
 
   if(owner!=nullptr) {
     world->setItemHitCallback([owner](::Item& itm, zenkit::MaterialGroup mat, float impulse, float mass) {
-      auto  snd = owner->addLandHitEffect(ItemMaterial(itm.handle().material),mat,itm.transform());
       float v   = impulse/mass;
-      float vol = snd.volume()*std::min(v/10.f,1.f);
-      snd.setVolume(vol);
-      snd.play();
+      float vol = std::min(v/10.f,1.f);
+      owner->addLandHitEffect(ItemMaterial(itm.handle().material), mat, itm.transform(), vol);
       });
     }
   }

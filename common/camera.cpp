@@ -190,7 +190,7 @@ void Camera::moveRight(uint64_t dt) {
   }
 
 void Camera::setMode(const Camera::Mode m) {
-  if(camMod==m)
+  if(camMod == m)
     return;
   inter.heightOffset.reset();
 
@@ -217,6 +217,9 @@ void Camera::setMode(const Camera::Mode m) {
 
   if(camMarvinMod==M_Free || camMarvinMod==M_Freeze)
     return;
+
+  if(camMod == Dialog)
+    return; // already handled at dialogmenu
 
   if(camMod==Camera::FirstPerson) {
     if(auto pl = Gothic::inst().player()) {

@@ -1634,7 +1634,8 @@ uint64_t MainWindow::tick() {
       }
     if(st==Gothic::LoadState::FailedSave)
       Gothic::inst().onPrint("unable to write savegame file");
-    return 0;
+    if(st!=Gothic::LoadState::Finalize)
+      return 0;
     }
   else if(st!=Gothic::LoadState::Idle) {
     if(st==Gothic::LoadState::Loading)
@@ -2151,6 +2152,7 @@ void MainWindow::render(){
       {
       CpuTrace trace("OpenGothic::simulation");
       dt = tick();
+      Gothic::inst().tickGlobalSounds();
       }
       {
       CpuTrace trace("OpenGothic::animation");
@@ -2292,6 +2294,9 @@ void MainWindow::render(){
     auto enc = cmd.startEncoding(device,captureGpu || reportGpu);
     renderer.draw(*output,enc,cmdId,uiMesh[cmdId],numMesh[cmdId],inventory,video,
                   swapchain.hdrMaxLuminance());
+    if(Gothic::inst().isMarvinEnabled()) {
+      renderer.drawDbgCounters(enc);
+      }
     }
     if(reportFrame)
       statusTimings.record.add(Milliseconds(Clock::now()-phaseStart+acquireTime).count());

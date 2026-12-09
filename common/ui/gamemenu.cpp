@@ -1225,7 +1225,7 @@ void GameMenu::onKeyboard(KeyCodec::Action key) {
     }
 
   if(key==KeyCodec::Forward || key==KeyCodec::Back) {
-    Gothic::inst().emitGlobalSound(Gothic::inst().loadSoundFx("MENU_BROWSE"));
+    Gothic::inst().emitGlobalSound("MENU_BROWSE");
     const int dy = (key==KeyCodec::Forward) ? -1 : +1;
     setSelection(int(curItem)+dy, dy);
     if(auto s = selectedItem())
@@ -1239,7 +1239,7 @@ void GameMenu::onKeyboard(KeyCodec::Action key) {
     }
 
   if(key==KeyCodec::ActionGeneric && sel!=nullptr) {
-    Gothic::inst().emitGlobalSound(Gothic::inst().loadSoundFx("MENU_SELECT"));
+    Gothic::inst().emitGlobalSound("MENU_SELECT");
     exec(*sel,0,key);
     }
   if(key==KeyCodec::K_Del && sel!=nullptr) {
@@ -1247,7 +1247,7 @@ void GameMenu::onKeyboard(KeyCodec::Action key) {
       requestDeleteSave("Enter: delete    Esc: cancel");
       return;
       }
-    Gothic::inst().emitGlobalSound(Gothic::inst().loadSoundFx("MENU_SELECT"));
+    Gothic::inst().emitGlobalSound("MENU_SELECT");
     exec(*sel,0,key);
     }
   }
@@ -1783,7 +1783,7 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
       case zenkit::MenuItemSelectAction::UNKNOWN:
         break;
       case zenkit::MenuItemSelectAction::BACK:
-        Gothic::inst().emitGlobalSound(Gothic::inst().loadSoundFx("MENU_ESC"));
+        Gothic::inst().emitGlobalSound("MENU_ESC");
         exitFlag = true;
         break;
       case zenkit::MenuItemSelectAction::START_MENU:
@@ -1793,7 +1793,7 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
       case zenkit::MenuItemSelectAction::START_ITEM:
         break;
       case zenkit::MenuItemSelectAction::CLOSE:
-        Gothic::inst().emitGlobalSound(Gothic::inst().loadSoundFx("MENU_ESC"));
+        Gothic::inst().emitGlobalSound("MENU_ESC");
 
         if(onSelAction_S[i]=="NEW_GAME") {
           Gothic::inst().onStartGame(Gothic::inst().defaultWorld());
@@ -1816,7 +1816,7 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
         // TODO: inline marvin commands
         break;
       case zenkit::MenuItemSelectAction::PLAY_SOUND:
-        Gothic::inst().emitGlobalSound(Gothic::inst().loadSoundFx(onSelAction_S[i]));
+        Gothic::inst().emitGlobalSound(onSelAction_S[i]);
         break;
       case zenkit::MenuItemSelectAction::EXECUTE_COMMANDS:
         execCommands(onSelAction_S[i],true,hint);

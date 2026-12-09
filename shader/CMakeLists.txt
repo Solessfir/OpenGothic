@@ -372,6 +372,7 @@ add_shader(sun.frag                  sky/sun.frag)
 # copy/edit
 add_shader(triangle.vert             triangle.vert)
 add_shader(triangle_uv.vert          triangle.vert -DHAS_UV)
+add_shader(draw_dbg_number.frag      draw_dbg_number.frag)
 add_shader(copy.frag                 copy.frag)
 add_shader(copy_depth.frag           copy_depth.frag)
 add_shader(copy.comp                 copy.comp)
