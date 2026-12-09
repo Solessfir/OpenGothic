@@ -187,6 +187,8 @@
     <string name="og_damaged_title">%1$s needs a repair</string>
     <string name="og_damaged_repair">Some game files are damaged. Repair checks the game with Steam and downloads only the damaged parts. Saves stay.</string>
     <string name="og_damaged_reimport">Some game files are damaged. Sign in to Steam to repair them, or import the game again.</string>
+    <string name="og_no_music_title">%1$s has no music</string>
+    <string name="og_no_music_body">The music files are missing from this copy of the game (_work/Data/Music), so it plays without music. Import a complete copy to get the music back.</string>
     <string name="og_repair">Repair</string>
 
     <string name="og_controls">Controls</string>

@@ -185,6 +185,8 @@
     <string name="og_damaged_title">%1$s требует восстановления</string>
     <string name="og_damaged_repair">Часть файлов игры повреждена. Восстановление проверит игру через Steam и скачает только повреждённые части. Сохранения останутся.</string>
     <string name="og_damaged_reimport">Часть файлов игры повреждена. Войдите в Steam, чтобы восстановить их, или импортируйте игру заново.</string>
+    <string name="og_no_music_title">В %1$s нет музыки</string>
+    <string name="og_no_music_body">В этой копии игры нет файлов музыки (_work/Data/Music), поэтому она идёт без музыки. Импортируйте полную копию игры, чтобы вернуть музыку.</string>
     <string name="og_repair">Восстановить</string>
 
     <string name="og_controls">Управление</string>

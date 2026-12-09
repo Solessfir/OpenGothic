@@ -84,6 +84,45 @@ final class GameFiles {
         }
     }
 
+    /**
+     * Gothic I and II play their music from DirectMusic segments, normally loose in _work/Data/Music and sometimes packed in
+     * an archive. Some copies of the game come without them.
+     */
+    static int musicFiles(File game) {
+        int loose = countSegments(child(child(child(game, "_work"), "Data"), "Music"));
+        return loose > 0 ? loose : archivedSegments(child(game, "Data"));
+    }
+
+    private static int archivedSegments(File dir) {
+        File[] list = dir == null ? null : dir.listFiles();
+        if (list == null) return 0;
+        int ret = 0;
+        for (File f : list) {
+            String name = f.getName().toLowerCase(Locale.ROOT);
+            if (f.isDirectory()) {
+                ret += archivedSegments(f);
+            } else if (name.endsWith(".vdf") || name.endsWith(".mod")) {
+                try {
+                    ret += catalog(f, ".SGT").size();
+                } catch (IOException e) {
+                    // A damaged archive is reported by damaged()
+                }
+            }
+        }
+        return ret;
+    }
+
+    private static int countSegments(File dir) {
+        File[] list = dir == null ? null : dir.listFiles();
+        if (list == null) return 0;
+        int ret = 0;
+        for (File f : list) {
+            if (f.isDirectory()) ret += countSegments(f);
+            else if (f.getName().toLowerCase(Locale.ROOT).endsWith(".sgt")) ++ret;
+        }
+        return ret;
+    }
+
     /** Archolos keeps a voice-over in KM_Speech1..6XX.mod and KM_SoundXX.mod, XX its language; the engine skips a file renamed to .off. */
     private static final Pattern VOICE = Pattern.compile("km_(speech\\d|sound)(pl|ru)\\.mod(\\.off)?");
 
@@ -251,19 +290,24 @@ final class GameFiles {
         return null;
     }
 
-    /** World names from a VDF catalog, the layout ZenKit's Vfs.cc reads. */
+    /** World names from a VDF catalog. */
     static Set<String> worldNames(File vdf) throws IOException {
+        return catalog(vdf, ".ZEN");
+    }
+
+    /** Upper-case names of the files in a VDF catalog that end with suffix, the layout ZenKit's Vfs.cc reads. */
+    private static Set<String> catalog(File vdf, String suffix) throws IOException {
         Set<String> names = new HashSet<>();
         try (RandomAccessFile in = new RandomAccessFile(vdf, "r")) {
             byte[] header = new byte[296];
             in.readFully(header);
             String signature = new String(header, 256, 12, StandardCharsets.ISO_8859_1);
-            if (!signature.equals("PSVDSC_V2.00")) throw new IOException("Invalid world archive: " + vdf.getName());
+            if (!signature.equals("PSVDSC_V2.00")) throw new IOException("Invalid archive: " + vdf.getName());
             long count = u32(header, 272);
             long offset = u32(header, 288);
             if (offset == 0) offset = 296;
             if (offset < 296 || count > 1000000 || offset + count * 80 > in.length()) {
-                throw new IOException("Invalid world catalog: " + vdf.getName());
+                throw new IOException("Invalid catalog: " + vdf.getName());
             }
             in.seek(offset);
             byte[] entry = new byte[80];
@@ -273,7 +317,7 @@ final class GameFiles {
                 int end = 0;
                 while (end < 64 && entry[end] != 0) ++end;
                 String name = new String(entry, 0, end, StandardCharsets.ISO_8859_1).trim().toUpperCase(Locale.ROOT);
-                if (name.endsWith(".ZEN")) names.add(name);
+                if (name.endsWith(suffix)) names.add(name);
             }
         }
         return names;

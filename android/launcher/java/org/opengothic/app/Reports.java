@@ -420,6 +420,8 @@ final class Reports {
         File root = Library.root(c);
         if (root != null) {
             File user = Library.user(root, game);
+            // Archolos plays its own OGG music
+            if (!game.folder.equals("Archolos")) b.append("Music segments: ").append(GameFiles.musicFiles(new File(root, game.folder))).append("\n\n");
             section(b, written("crash.log", new File(user, "crash.log")), tail(new File(user, "crash.log"), 8000));
             section(b, "Performance and memory", ReportLog.diagnostics(new File(user, "log.txt")));
             section(b, "Shader statistics", ReportLog.shaderStats(new File(user, "log.txt")));

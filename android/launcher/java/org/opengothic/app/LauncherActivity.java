@@ -600,6 +600,7 @@ public final class LauncherActivity extends AppCompatActivity {
             askRepair(game());
             return;
         }
+        if (warnNoMusic()) return;
         // A game starting for the first time takes its buttons from the game played before it
         Library.Game previous = Library.byFolder(prefs.getString("last_game", ""));
         prefs.edit().putString("last_game", game().folder).apply();
@@ -633,6 +634,25 @@ public final class LauncherActivity extends AppCompatActivity {
         findViewById(R.id.og_root).animate().alpha(0.f).setDuration(180).withEndAction(() ->
                 startActivity(new Intent(this, org.tempest.TempestNativeActivity.class), ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()))
                 .start();
+    }
+
+    /** Once per game: a copy without the music runs silent, which looks like a bug of the game. */
+    private boolean warnNoMusic() {
+        final Library.Game game = game();
+        final String key = "no_music_ok_" + game.folder;
+        File root = Library.root(this);
+        if (game.folder.equals("Archolos") || root == null || prefs.getBoolean(key, false) ||
+                GameFiles.musicFiles(new File(root, game.folder)) > 0) return false;
+        new FocusDialog(this)
+                .setTitle(getString(R.string.og_no_music_title, game.title))
+                .setMessage(R.string.og_no_music_body)
+                .setPositiveButton(R.string.og_play, (d, which) -> {
+                    prefs.edit().putBoolean(key, true).apply();
+                    play();
+                })
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+        return true;
     }
 
     private void askRepair(Library.Game game) {

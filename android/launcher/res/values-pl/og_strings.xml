@@ -185,6 +185,8 @@
     <string name="og_damaged_title">%1$s wymaga naprawy</string>
     <string name="og_damaged_repair">Część plików gry jest uszkodzona. Naprawa sprawdzi grę w Steam i pobierze tylko uszkodzone fragmenty. Zapisy zostaną.</string>
     <string name="og_damaged_reimport">Część plików gry jest uszkodzona. Zaloguj się do Steam, aby je naprawić, albo zaimportuj grę ponownie.</string>
+    <string name="og_no_music_title">%1$s nie ma muzyki</string>
+    <string name="og_no_music_body">W tej kopii gry brakuje plików muzyki (_work/Data/Music), więc gra działa bez muzyki. Zaimportuj pełną kopię gry, aby odzyskać muzykę.</string>
     <string name="og_repair">Napraw</string>
 
     <string name="og_controls">Sterowanie</string>

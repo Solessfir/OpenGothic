@@ -57,6 +57,13 @@ public class GameFilesTest {
         check(!Files.exists(game.resolve("System/Gothic.ini")), "Desktop settings go");
         check(!Files.exists(game.resolve("Saves")), "Original saves go");
         check(!Files.exists(game.resolve("manual.pdf")), "Everything else goes");
+        check(GameFiles.musicFiles(game.toFile()) == 0, "A copy without music has no segments");
+        file(game.resolve("DATA/Music.vdf"), vdf("KH_DAYSTD.SGT"));
+        check(GameFiles.musicFiles(game.toFile()) == 1, "Music packed in an archive counts");
+        Files.delete(game.resolve("DATA/Music.vdf"));
+        file(game.resolve("_work/Data/MUSIC/newworld/KH_DayStd.SGT"), new byte[] {1});
+        file(game.resolve("_work/Data/MUSIC/newworld/KH_DayStd.dls"), new byte[] {1});
+        check(GameFiles.musicFiles(game.toFile()) == 1, "Music segments are counted in any case");
 
         Path notr = root.resolve("notr");
         file(notr.resolve("Data/Worlds_Addon.vdf"), vdf("ADDONWORLD.ZEN"));
