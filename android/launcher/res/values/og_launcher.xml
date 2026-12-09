@@ -135,11 +135,18 @@
     </style>
 
     <style name="Launcher.DialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:minHeight">44dp</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:gravity">center</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/og_text</item>
         <item name="android:textSize">15sp</item>
         <item name="fontFamily">@font/og_plex_semibold</item>
         <item name="android:foreground">@drawable/og_focus</item>
-        <item name="android:background">@drawable/og_row</item>
+        <item name="android:background">@drawable/og_button_plain</item>
     </style>
 </resources>
