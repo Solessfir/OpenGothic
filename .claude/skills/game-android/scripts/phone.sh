@@ -13,9 +13,13 @@
 set -e
 PKG=org.opengothic.launcher
 FILES=/sdcard/Android/data/$PKG/files
+# A device passed in by the caller wins over machine.local.env, which may set it empty
+caller_device=$OG_ADB_DEVICE
 env="$(dirname "$0")/../../machine.local.env"
 [ -f "$env" ] && . "$env"
-D=${OG_ADB_DEVICE:-$(adb devices | awk 'NR>1 && $2=="device"{print $1; exit}')}
+OG_ADB_DEVICE=${caller_device:-$OG_ADB_DEVICE}
+# Remote lab devices tunnel in as localhost:<port>; never pick one by accident
+D=${OG_ADB_DEVICE:-$(adb devices | awk 'NR>1 && $2=="device" && $1!~/^localhost:/{print $1; exit}')}
 [ -n "$D" ] || { echo "phone.sh: no adb device (wireless adb is found over mDNS, try again in a few seconds)"; exit 1; }
 A="adb -s $D"
 cmd=$1; shift || true
