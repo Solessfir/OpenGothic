@@ -12,7 +12,7 @@
   url = https://github.com/Solessfir/ZenKit.git
 [submodule "lib/dmusic"]
 	path = lib/dmusic
-	url = https://github.com/GothicKit/dmusic.git
+	url = https://github.com/Solessfir/dmusic.git
 [submodule "lib/rapidjson"]
 	path = lib/rapidjson
 	url = https://github.com/Tencent/rapidjson.git

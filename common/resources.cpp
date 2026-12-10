@@ -228,7 +228,7 @@ Resources::Resources(Tempest::Device &device)
   // Set up the DirectMusic loader
   DmResult rv = DmLoader_create(&dmLoader, DmLoader_DOWNLOAD);
   if(rv != DmResult_SUCCESS) {
-    Log::e("Failed to created DmLoader object. Out of memory?");
+    Log::e("Failed to create DmLoader object, DmResult=", int(rv));
     dmLoader = nullptr;
     }
   else {
