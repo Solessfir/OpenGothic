@@ -127,7 +127,7 @@ class DrawCommands {
 
     struct View {
       SceneGlobals::VisCamera viewport = SceneGlobals::V_Main;
-      Tempest::StorageBuffer  visClusters, indirectCmd, indexedCmd;
+      Tempest::StorageBuffer  visClusters, indirectCmd, indexedCmd, expandCmd;
       Tempest::StorageBuffer  vsmClusters;
       };
 

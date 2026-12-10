@@ -220,6 +220,7 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
       } else {
       Resources::recycle(std::move(v.indirectCmd));
       Resources::recycle(std::move(v.indexedCmd));
+      Resources::recycle(std::move(v.expandCmd));
       Resources::recycle(std::move(v.visClusters));
       Resources::recycle(std::move(v.vsmClusters));
       }
@@ -253,12 +254,12 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
 
   std::vector<IndirectCmd> cx(cmd.size());
   for(size_t i=0; i<cmd.size(); ++i) {
-    const bool indirectDispatch = cmd[i].isMeshShader() || cmd[i].isIndexedMeshlet();
+    const bool mesh = cmd[i].isMeshShader();
 
     cx[i].vertexCount   = PackedMesh::MaxInd;
     cx[i].writeOffset   = cmd[i].firstPayload;
-    cx[i].firstVertex   = indirectDispatch ? 1 : 0;
-    cx[i].firstInstance = indirectDispatch ? 1 : 0;
+    cx[i].firstVertex   = mesh ? 1 : 0;
+    cx[i].firstInstance = mesh ? 1 : 0;
     cx[i].filterBits    = (1u << cmd[i].type) | (1u << (8u + uint32_t(cmd[i].alpha))) |
                           (cmd[i].isIndexedMeshlet() ? 0x10000u : 0u);
     }
@@ -267,13 +268,6 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
   for(auto& v:views) {
     if(!isViewEnabled(v.viewport))
       continue;
-    if(v.viewport==SceneGlobals::V_Vsm) {
-      for(size_t i=0; i<cmd.size(); ++i) {
-        const bool mesh = cmd[i].isMeshShader();
-        cx[i].firstVertex   = mesh ? 1 : 0;
-        cx[i].firstInstance = mesh ? 1 : 0;
-        }
-      }
     if(v.indirectCmd.byteSize() != sizeof(IndirectCmd)*cmd.size()) {
       Resources::recycle(std::move(v.indirectCmd));
       v.indirectCmd = device.ssbo(cx.data(), sizeof(IndirectCmd)*cx.size());
@@ -288,14 +282,7 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
 
       Resources::recycle(std::move(staging));
       }
-    if(v.viewport==SceneGlobals::V_Vsm) {
-      for(size_t i=0; i<cmd.size(); ++i) {
-        const bool indirectDispatch = cmd[i].isMeshShader() || cmd[i].isIndexedMeshlet();
-        cx[i].firstVertex   = indirectDispatch ? 1 : 0;
-        cx[i].firstInstance = indirectDispatch ? 1 : 0;
-        }
-      }
-    else if(v.indexedCmd.byteSize() != sizeof(IndexedIndirectCmd)*cmd.size()) {
+    if(v.viewport!=SceneGlobals::V_Vsm && v.indexedCmd.byteSize()!=sizeof(IndexedIndirectCmd)*cmd.size()) {
       Resources::recycle(std::move(v.indexedCmd));
       v.indexedCmd = device.ssbo(Tempest::Uninitialized, sizeof(IndexedIndirectCmd)*cmd.size());
       }
@@ -434,6 +421,7 @@ void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd,
   auto& visIdx = (viewId==SceneGlobals::V_Main) ? visIndicesMain : visIndicesAux;
   const size_t maxIndices = std::min<size_t>(std::max<size_t>(maxPayload, 1) * PackedMesh::MaxInd, 4u * 1024u * 1024u);
   usesSsbo(visIdx, maxIndices * sizeof(uint32_t));
+  usesSsbo(view.expandCmd, this->cmd.size() * sizeof(uint32_t) * 4);
 
   cmd.setFramebuffer({});
   {
@@ -445,6 +433,7 @@ void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd,
       } ppush = { uint32_t(this->cmd.size()), uint32_t(maxIndices), types, alphaMask };
     cmd.setBinding(0, view.indirectCmd);
     cmd.setBinding(1, view.indexedCmd);
+    cmd.setBinding(2, view.expandCmd);
     cmd.setPushData(ppush);
     cmd.setPipeline(Shaders::inst().clusterPrefix);
     cmd.dispatch(1);
@@ -486,7 +475,8 @@ void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd,
       } epush = { cx.firstPayload, uint32_t(id), useBase ? 1u : 0u };
     cmd.setPushData(epush);
     cmd.setPipeline(bindlessMorph ? Shaders::inst().expandIndicesBindless : Shaders::inst().expandIndices);
-    cmd.dispatchIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t));
+    // Adreno 740 skips expand work when the dispatch arguments are read from inside IndirectCmd at a 4-byte offset
+    cmd.dispatchIndirect(view.expandCmd, sizeof(uint32_t)*4*id);
     }
   }
 

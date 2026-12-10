@@ -15,6 +15,7 @@ layout(push_constant, std430) uniform UboPush {
 
 layout(binding = 0, std430) readonly  buffer IndirectBuf   { IndirectCmd        srcCmd[]; };
 layout(binding = 1, std430) writeonly buffer IndexedCmdBuf { IndexedIndirectCmd dstCmd[]; };
+layout(binding = 2, std430) writeonly buffer ExpandCmdBuf  { uvec4              dispatchCmd[]; };
 
 void main() {
   uint cursor = 0u;
@@ -34,6 +35,7 @@ void main() {
     dstCmd[i].vertexOffset  = 0;
     dstCmd[i].firstInstance = 0u;
     dstCmd[i].maxIndexCount = cap;
+    dispatchCmd[i]          = uvec4(srcCmd[i].instanceCount, 1u, 1u, 0u);
     cursor += cap;
     }
   }
