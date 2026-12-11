@@ -79,6 +79,21 @@ Ikarus/LeGo is supported as far as The Chronicles of Myrtana: Archolos needs it;
 - Ninja
 
 ## Build Instructions
+### Windows
+Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home#windows) and [MSYS2](https://www.msys2.org/), then in the **MSYS2 MINGW64** shell:
+```bash
+pacman -S git mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-glslang
+git clone --recurse-submodules https://github.com/Solessfir/OpenGothic.git
+cd OpenGothic
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build --target Gothic2Notr
+cp "$MINGW_PREFIX/bin/libgcc_s_seh-1.dll" "$MINGW_PREFIX/bin/libstdc++-6.dll" "$MINGW_PREFIX/bin/libwinpthread-1.dll" build/opengothic/
+```
+Executables can be located at `OpenGothic/build/opengothic`. This is the setup the CI uses.
+
+Visual Studio 2022 with the C++ workload can open the folder directly (`CMakeSettings.json`); the Vulkan SDK provides `glslangValidator`.
+For DLSS, build with Visual Studio and pass `-DOPENGOTHIC_DLSS_SDK=<path to the NVIDIA DLSS SDK>`.
+
 ### Linux
 Install dependencies:
 * Ubuntu 20.04/22.04 and their derived distros
