@@ -24,6 +24,12 @@ import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputFilter;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.BulletSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.text.TextWatcher;
 import android.text.format.Formatter;
 import android.util.Log;
@@ -953,9 +959,40 @@ public final class LauncherActivity extends AppCompatActivity {
         }
         new FocusDialog(this)
                 .setTitle(R.string.og_whats_new)
-                .setMessage(notes)
+                .setMessage(formatNotes(notes))
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+    }
+
+    /** Release notes as headed lists: version lines stand out and "- " lines become bullets. */
+    private CharSequence formatNotes(String notes) {
+        final SpannableStringBuilder out = new SpannableStringBuilder();
+        final int accent = ContextCompat.getColor(this, R.color.og_accent);
+        final int gap = Math.round(10 * getResources().getDisplayMetrics().density);
+        for (String raw : notes.split("\n")) {
+            final String line = raw.trim();
+            if (line.isEmpty()) continue;
+            if (out.length() > 0) out.append('\n');
+            final int start = out.length();
+            if (line.startsWith("- ")) {
+                out.append(line.substring(2));
+                out.setSpan(new BulletSpan(gap, accent), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            } else if (!line.matches("#*\\s*v?\\d+(\\.\\d+)+.*")) {
+                out.append(line);
+            } else {
+                // A version heading, set off from the list above it
+                if (start > 0) {
+                    out.append('\n');
+                    out.setSpan(new RelativeSizeSpan(0.6f), start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                final int head = out.length();
+                out.append(line.replaceFirst("^#+\\s*", ""));
+                out.setSpan(new StyleSpan(Typeface.BOLD), head, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                out.setSpan(new ForegroundColorSpan(accent), head, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                out.setSpan(new RelativeSizeSpan(1.15f), head, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        return out;
     }
 
     private void showUpdate() {
@@ -963,7 +1000,7 @@ public final class LauncherActivity extends AppCompatActivity {
         if (release == null || Updates.downloading) return;
         new FocusDialog(this)
                 .setTitle(getString(R.string.og_update_title, release.version))
-                .setMessage(release.notes.isEmpty() ? getString(R.string.og_update_notes) : release.notes)
+                .setMessage(release.notes.isEmpty() ? getString(R.string.og_update_notes) : formatNotes(release.notes))
                 .setPositiveButton(R.string.og_update, (dialog, which) -> startUpdate(release))
                 .setNegativeButton(R.string.og_cancel, null)
                 .show();
