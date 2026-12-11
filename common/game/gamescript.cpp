@@ -50,6 +50,56 @@ struct ScopeCtx final {
   NpcProcessPolicy prev = NpcProcessPolicy::AiNormal;
   };
 
+/// Calls a dialog or item callback. CoM reuses placeholder functions as such callbacks: some take an int parameter that
+/// their bodies never read, which gets a zero value here, and some return an int where the engine expects nothing.
+static int32_t callCallback(zenkit::DaedalusVm& vm, const zenkit::DaedalusSymbol* sym) {
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::FUNCTION) {
+    // Throws as a call of a missing or non-function symbol does elsewhere
+    vm.call_function(sym);
+    return 0;
+    }
+  auto params = vm.find_parameters_for_function(sym);
+  if(params.empty()) {
+    auto rt = sym->rtype();
+    if(sym->has_return() && (rt==zenkit::DaedalusDataType::INT || rt==zenkit::DaedalusDataType::FUNCTION))
+      return vm.call_function<int>(sym);
+    vm.call_function(sym);
+    return 0;
+    }
+  for(auto& p:params) {
+    switch(p.type()) {
+      case zenkit::DaedalusDataType::FLOAT:
+        vm.push_float(0);
+        break;
+      case zenkit::DaedalusDataType::STRING:
+        vm.push_string("");
+        break;
+      case zenkit::DaedalusDataType::INSTANCE:
+        vm.push_instance(nullptr);
+        break;
+      default:
+        vm.push_int(0);
+        break;
+      }
+    }
+  vm.unsafe_call(sym);
+  if(!sym->has_return())
+    return 0;
+  switch(sym->rtype()) {
+    case zenkit::DaedalusDataType::FLOAT:
+      (void)vm.pop_float();
+      return 0;
+    case zenkit::DaedalusDataType::STRING:
+      (void)vm.pop_string();
+      return 0;
+    case zenkit::DaedalusDataType::INSTANCE:
+      (void)vm.pop_instance();
+      return 0;
+    default:
+      return vm.pop_int();
+    }
+  }
+
 
 bool GameScript::GlobalOutput::output(Npc& npc, std::string_view text) {
   return owner.aiOutput(npc,text,false);
@@ -1330,7 +1380,7 @@ std::vector<GameScript::DlgChoice> GameScript::dialogChoices(std::shared_ptr<zen
       if(info.condition) {
         auto* conditionSymbol = vm.find_symbol_by_index(uint32_t(info.condition));
         if (conditionSymbol != nullptr) {
-          valid = vm.call_function<int>(conditionSymbol) != 0;
+          valid = callCallback(vm, conditionSymbol) != 0;
           }
         }
       if(!valid)
@@ -1409,7 +1459,7 @@ void GameScript::exec(const GameScript::DlgChoice &dlg, Npc& player, Npc& npc) {
         ++i;
       }
     }
-  vm.call_function(vm.find_symbol_by_index(dlg.scriptFn));
+  callCallback(vm, vm.find_symbol_by_index(dlg.scriptFn));
   }
 
 void GameScript::printCannotUseError(Npc& npc, int32_t atr, int32_t nValue) {
@@ -1578,10 +1628,10 @@ void GameScript::invokeItem(Npc *npc, ScriptFn fn, Item* itm) {
   ScopeVar self(*vm.global_self(), npc->handlePtr());
   if(itm!=nullptr) {
     ScopeVar item(*vm.global_item(), itm->handlePtr());
-    vm.call_function<void>(functionSymbol);
+    callCallback(vm, functionSymbol);
     return;
     }
-  vm.call_function<void>(functionSymbol);
+  callCallback(vm, functionSymbol);
   }
 
 int GameScript::invokeMana(Npc &npc, Npc* target, int mana) {
@@ -3104,7 +3154,7 @@ bool GameScript::npc_checkinfo(std::shared_ptr<zenkit::INpc> npcRef, int imp) {
     if(info->condition) {
       auto* conditionSymbol = vm.find_symbol_by_index(uint32_t(info->condition));
       if (conditionSymbol != nullptr)
-        valid = vm.call_function<int>(conditionSymbol)!=0;
+        valid = callCallback(vm, conditionSymbol)!=0;
       }
     if(valid) {
       return true;
