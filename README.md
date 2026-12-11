@@ -16,6 +16,11 @@ You need your own copy of the games: Gothic Launcher contains no game assets or 
 | ![Gamepad controls](docs/screenshots/controls-gamepad.jpg) | ![Khorinis](docs/screenshots/khorinis.jpg) |
 | ![Combat with target lock](docs/screenshots/combat.jpg) | ![HUD editor](docs/screenshots/hud-editor.jpg) |
 
+## Videos
+
+[![Gothic on Android - Gothic Launcher Trailer](https://img.youtube.com/vi/l3LG_LJXi9k/hqdefault.jpg)](https://youtu.be/l3LG_LJXi9k)
+[![Gothic II Running Natively on Android](https://img.youtube.com/vi/-U6La__NiqI/hqdefault.jpg)](https://youtu.be/-U6La__NiqI)
+
 ## PC features
 
 On top of upstream OpenGothic:
