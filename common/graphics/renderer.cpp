@@ -2128,7 +2128,7 @@ void Renderer::drawShadowMap(Encoder<CommandBuffer>& cmd, uint8_t fId, WorldView
     const bool draw  = sunUp && settings.shadowResolution>0;
     if(i==1 && draw && !farStatic.depth.isEmpty()) {
       // The rotation part follows only the rounded sun direction, so it repeats exactly. The translation of the
-      // snapped cascade still carries float noise from the camera position; a texel is 2/512 of clip space.
+      // snapped cascade still carries float noise from the camera position; a snap step is 2/256 of clip space.
       // Movers, items and shown or hidden objects change the static set without moving the cascade
       bool same = farStatic.valid && farStatic.revision==view.staticRevision();
       for(int c=0; c<4 && same; ++c)

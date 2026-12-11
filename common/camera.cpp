@@ -484,7 +484,7 @@ Matrix4x4 Camera::mkViewShadow(const Vec3& cameraPos, const Vec3& lightDir, cons
   const float smDepth  = (layer==0) ? 5120 : 5120*5;
   // the near cascade and cached far cascade stay centered on the player, so turning does not move their border
   const float ahead    = (layer==0 || coarse) ? 0.f : 0.3f;
-  const float snapGrid = 512; // a multiple of every shadow map resolution in use
+  const float snapGrid = 256; // every shadow map resolution in use is a multiple of it
 
   Matrix4x4 view;
   view.identity();
