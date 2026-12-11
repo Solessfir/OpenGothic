@@ -1310,9 +1310,14 @@ void PackedMesh::packMeshletsLnd(const zenkit::Mesh& mesh) {
     }
   }
 
-static void collapseSubMesh(const zenkit::SubMesh& sm, size_t numPos,
-                            std::vector<uint16_t>& wedgeLut,
-                            std::vector<zenkit::MeshTriangle>& outTris) {
+static float distanceOf(const zenkit::Vec3& a, const zenkit::Vec3& b) {
+  return std::hypot(a.x-b.x, a.y-b.y, a.z-b.z);
+  }
+
+// Returns how far the collapse moved a vertex of the submesh at most
+static float collapseSubMesh(const zenkit::SubMesh& sm, const std::vector<zenkit::Vec3>& positions, size_t numPos,
+                             std::vector<uint16_t>& wedgeLut,
+                             std::vector<zenkit::MeshTriangle>& outTris) {
   const size_t wedgeCount = sm.wedges.size();
   wedgeLut.resize(wedgeCount);
   for(size_t w=0; w<wedgeCount; ++w) {
@@ -1326,11 +1331,18 @@ static void collapseSubMesh(const zenkit::SubMesh& sm, size_t numPos,
     wedgeLut[w] = cur;
     }
 
+  float error = 0;
   outTris.clear();
   outTris.reserve(sm.triangles.size());
   for(const auto& tri : sm.triangles) {
     if(tri.wedges[0]>=wedgeCount || tri.wedges[1]>=wedgeCount || tri.wedges[2]>=wedgeCount)
       continue;
+    for(auto w:tri.wedges) {
+      const uint32_t from = sm.wedges[w].index;
+      const uint32_t to   = sm.wedges[wedgeLut[w]].index;
+      if(from!=to && from<positions.size() && to<positions.size())
+        error = std::max(error, distanceOf(positions[from], positions[to]));
+      }
     const uint16_t a = wedgeLut[tri.wedges[0]];
     const uint16_t b = wedgeLut[tri.wedges[1]];
     const uint16_t c = wedgeLut[tri.wedges[2]];
@@ -1343,6 +1355,7 @@ static void collapseSubMesh(const zenkit::SubMesh& sm, size_t numPos,
       continue;
     outTris.push_back({{a, b, c}});
     }
+  return error;
   }
 
 void PackedMesh::packMeshletsObj(const zenkit::MultiResolutionMesh& mesh, PkgType type,
@@ -1397,6 +1410,17 @@ void PackedMesh::packMeshletsObj(const zenkit::MultiResolutionMesh& mesh, PkgTyp
 
   static constexpr float  lodRatio[MaxLods]       = {0.55f, 0.30f};
   static constexpr size_t lodMinSurvival[MaxLods] = {35, 20};
+  // The largest vertex shift a LOD may have, relative to the mesh size, so it stays about 1.5 pixels
+  // when the main view switches to it. Otherwise a stack of crates would lose whole crates.
+  static constexpr float  lodMaxError[MaxLods]    = {0.012f, 0.03f};
+  zenkit::Vec3 bbMin = mesh.positions[0], bbMax = mesh.positions[0];
+  for(auto& p:mesh.positions) {
+    for(unsigned i=0; i<3; ++i) {
+      bbMin[i] = std::min(bbMin[i], p[i]);
+      bbMax[i] = std::max(bbMax[i], p[i]);
+      }
+    }
+  const float meshSize = distanceOf(bbMin, bbMax);
   std::vector<uint16_t>             wedgeLut;
   std::vector<zenkit::MeshTriangle> collapsedTris;
 
@@ -1410,8 +1434,10 @@ void PackedMesh::packMeshletsObj(const zenkit::MultiResolutionMesh& mesh, PkgTyp
       if(sm.triangles.empty() || sm.mat.dont_collapse || sm.wedge_map.size()!=sm.wedges.size())
         continue;
 
-      collapseSubMesh(sm, numPos, wedgeLut, collapsedTris);
+      const float  error    = collapseSubMesh(sm, mesh.positions, numPos, wedgeLut, collapsedTris);
       const size_t triCount = collapsedTris.size();
+      if(error > meshSize*lodMaxError[lodIdx])
+        continue;
       if(triCount==0 || triCount>=prevTris[mId])
         continue;
       if(triCount*100 < sm.triangles.size()*lodMinSurvival[lodIdx])
