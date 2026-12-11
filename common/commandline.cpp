@@ -72,6 +72,7 @@ static const char* helpText =
   "  -rt <boolean>          enable or disable ray queries\n"
   "  -gi <number>           ray-traced global illumination method, 0 is off\n"
   "  -ms <boolean>          enable or disable meshlets\n"
+  "  -vsm, -rtsm <boolean>  enable or disable virtual shadow maps or software ray-traced shadows\n"
   "  -aa <number>           anti-aliasing: 0 off, 1 medium, 2 ultra; overrides the game setting\n"
   "  -taa <0|1>             temporal anti-aliasing instead of SMAA (experimental)\n"
   "  -dlss <0|1>            upscale with DLSS when available, FSR2 otherwise (with -taa 1 and a reduced resolution)\n"
