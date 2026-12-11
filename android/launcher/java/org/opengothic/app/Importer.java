@@ -3,6 +3,7 @@ package org.opengothic.app;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 
@@ -10,22 +11,26 @@ import org.opengothic.launcher.R;
 
 import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
  * Imports a game from a ZIP: either a game-data.zip made by the setup scripts, or a plain ZIP of a Windows
- * installation, at any depth, or a folder with such an installation. What the engine reads is copied into a
- * staging folder, then the launcher works out which game it holds and moves it into that game's folder.
+ * installation, at any depth, or a folder with such an installation or with GOG's offline installer. What the
+ * engine reads is copied into a staging folder, then the launcher works out which game it holds and moves it into
+ * that game's folder.
  */
 final class Importer {
     static volatile boolean running;
@@ -35,6 +40,9 @@ final class Importer {
     static volatile String imported;
     /** The archive of the last import, offered for deletion once it succeeded. */
     static volatile Uri source;
+    /** The installers in the picked folder when it holds several, for the player to choose one; null otherwise. */
+    static volatile List<String> installers;
+    private static volatile Uri pendingTree;
 
     private Importer() {
     }
@@ -58,9 +66,26 @@ final class Importer {
     }
 
     static void start(Context context, Uri uri, boolean folder) {
+        start(context, uri, folder, null);
+    }
+
+    /** Continues the import of the last picked folder with the installer the player chose. */
+    static void install(Context context, String installer) {
+        Uri tree = pendingTree;
+        if (tree != null) start(context, tree, true, installer);
+    }
+
+    /** Ends an import that waited for the choice of an installer. */
+    static void cancelChoice(Context context) {
+        Uri tree = pendingTree;
+        pendingTree = null;
+        if (tree != null && !running) releaseGrant(context.getApplicationContext(), tree);
+    }
+
+    private static void start(Context context, Uri uri, boolean folder, String installer) {
         if (running) return;
         final Context app = context.getApplicationContext();
-        if (folder) {
+        if (folder && installer == null) {
             // The copy opens every file long after the picker returns, and the plain grant ends with the activity
             try {
                 app.getContentResolver().takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -73,21 +98,25 @@ final class Importer {
         percent = 0;
         error = null;
         imported = null;
+        installers = null;
+        pendingTree = null;
         // A picked folder is not offered for deletion: it is usually the installation the player keeps
         source = folder ? null : uri;
         new Thread(() -> {
             try {
-                imported = run(app, uri, folder);
+                imported = run(app, uri, folder, installer);
             } catch (IOException | RuntimeException e) {
                 error = String.valueOf(e.getMessage());
             } finally {
-                if (folder) releaseGrant(app, uri);
+                // The folder stays readable while the player chooses an installer
+                if (installers != null) pendingTree = uri;
+                else if (folder) releaseGrant(app, uri);
                 running = false;
             }
         }, "game-import").start();
     }
 
-    private static String run(Context app, Uri uri, boolean folder) throws IOException {
+    private static String run(Context app, Uri uri, boolean folder, String installer) throws IOException {
         File root = Library.root(app);
         if (root == null) throw new IOException(app.getString(R.string.og_storage_unavailable));
         File staging = new File(root, "Import.download");
@@ -100,7 +129,7 @@ final class Importer {
             }
         }
         try {
-            return install(app, uri, folder, packaged, root, staging, marker);
+            return install(app, uri, folder, installer, packaged, root, staging, marker);
         } catch (IOException | RuntimeException e) {
             // Only a packaged import resumes; a failed copy would otherwise keep gigabytes until the next import
             if (!packaged) {
@@ -116,10 +145,11 @@ final class Importer {
         }
     }
 
-    private static String install(Context app, Uri uri, boolean folder, boolean packaged, File root, File staging, File marker) throws IOException {
+    private static String install(Context app, Uri uri, boolean folder, String installer, boolean packaged, File root, File staging, File marker) throws IOException {
         File game;
         if (folder) {
-            game = copyFolder(app, uri, staging);
+            game = copyFolder(app, uri, staging, installer);
+            if (game == null) return null;
         } else if (packaged) {
             try (InputStream in = open(app, uri)) {
                 // Interrupted imports continue: files already unpacked are checked instead of copied again
@@ -202,11 +232,15 @@ final class Importer {
         }
     }
 
-    /** Copies what the engine reads from every installation in a picked folder, as extractPlain does for a ZIP. */
-    private static File copyFolder(Context app, Uri tree, File staging) throws IOException {
+    /**
+     * Copies what the engine reads from every installation in a picked folder, as extractPlain does for a ZIP. A folder
+     * without an installation but with GOG installers installs from one of them; null when the player has to choose.
+     */
+    private static File copyFolder(Context app, Uri tree, File staging, String installer) throws IOException {
         if (staging.exists()) GameFiles.delete(staging);
         List<Entry> files = new ArrayList<>();
-        list(app, tree, DocumentsContract.getTreeDocumentId(tree), new ArrayList<>(), files);
+        List<Entry> setups = new ArrayList<>();
+        list(app, tree, DocumentsContract.getTreeDocumentId(tree), new ArrayList<>(), files, setups);
         Map<String, List<Entry>> byInstall = new LinkedHashMap<>();
         for (Entry f : files) {
             String prefix = String.join("/", f.parts.subList(0, gameSubfolder(f.parts)));
@@ -241,13 +275,68 @@ final class Importer {
             if (installed == null) installed = install;
         }
         if (chosen == null) chosen = installed;
-        if (chosen == null) return staging;
+        if (chosen == null) return fromInstaller(app, tree, staging, setups, installer);
         long[] progress = {0, 0};
         for (Entry f : chosen) progress[1] += f.size;
         File game = new File(staging, "game0");
         for (Entry f : chosen) copy(app, tree, f, game, progress);
         GameFiles.prune(game);
         return game;
+    }
+
+    private static File fromInstaller(Context app, Uri tree, File staging, List<Entry> setups, String installer) throws IOException {
+        List<Entry> exes = new ArrayList<>();
+        for (Entry f : setups) {
+            if (name(f).toLowerCase(Locale.ROOT).endsWith(".exe")) exes.add(f);
+        }
+        if (exes.isEmpty()) return staging;
+        Entry exe = exes.size() == 1 ? exes.get(0) : null;
+        for (Entry f : exes) {
+            if (String.join("/", f.parts).equals(installer)) exe = f;
+        }
+        if (exe == null) {
+            // GOG ships one installer per language
+            List<String> names = new ArrayList<>();
+            for (Entry f : exes) names.add(String.join("/", f.parts));
+            installers = names;
+            return null;
+        }
+        List<String> folder = exe.parts.subList(0, exe.parts.size() - 1);
+        Map<String, Entry> siblings = new HashMap<>();
+        for (Entry f : setups) {
+            if (f.parts.subList(0, f.parts.size() - 1).equals(folder)) siblings.put(name(f).toLowerCase(Locale.ROOT), f);
+        }
+        InnoSetup setup = InnoSetup.read((name, offset) -> {
+            Entry f = siblings.get(name.toLowerCase(Locale.ROOT));
+            return f == null ? null : openAt(app, DocumentsContract.buildDocumentUriUsingTree(tree, f.id), offset);
+        }, name(exe));
+        Map<String, File> installs = new LinkedHashMap<>();
+        setup.extract(path -> gameSubfolder(path) == 0 ? target(installs, staging, path) : null,
+                (done, total) -> percent = (int) Math.min(99, done * 100 / Math.max(1, total)));
+        return pickInstall(installs, staging, Library.root(app));
+    }
+
+    private static String name(Entry f) {
+        return f.parts.get(f.parts.size() - 1);
+    }
+
+    private static InputStream openAt(Context app, Uri uri, long offset) throws IOException {
+        ParcelFileDescriptor fd = app.getContentResolver().openFileDescriptor(uri, "r");
+        if (fd == null) throw new IOException(App.text(R.string.og_err_open_folder));
+        FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(fd);
+        try {
+            in.getChannel().position(offset);
+        } catch (IOException e) {
+            in.close();
+            throw e;
+        }
+        return new BufferedInputStream(in, 1024 * 1024);
+    }
+
+    /** GOG's installers and the data files next to them, named setup_<game>.exe and setup_<game>-1.bin. */
+    private static boolean isSetupFile(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.startsWith("setup") && (lower.endsWith(".exe") || lower.endsWith(".bin"));
     }
 
     private static boolean hasDataAndWork(List<Entry> install) {
@@ -287,8 +376,8 @@ final class Importer {
         }
     }
 
-    /** Collects the files below a folder that the engine reads, searching every subfolder for installations. */
-    private static void list(Context app, Uri tree, String parent, List<String> path, List<Entry> out) throws IOException {
+    /** Collects the files below a folder that the engine reads and the GOG installers, searching every subfolder. */
+    private static void list(Context app, Uri tree, String parent, List<String> path, List<Entry> out, List<Entry> setups) throws IOException {
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent);
         String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE};
@@ -301,9 +390,11 @@ final class Importer {
                 parts.add(name);
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) {
                     // The launcher's own library holds installed games; a pick of the storage root would find those first
-                    if (!name.equals(app.getPackageName())) list(app, tree, c.getString(0), parts, out);
+                    if (!name.equals(app.getPackageName())) list(app, tree, c.getString(0), parts, out, setups);
                 } else if (gameSubfolder(parts) >= 0) {
                     out.add(new Entry(c.getString(0), parts, c.isNull(3) ? 0 : c.getLong(3)));
+                } else if (isSetupFile(name)) {
+                    setups.add(new Entry(c.getString(0), parts, c.isNull(3) ? 0 : c.getLong(3)));
                 }
             }
         }

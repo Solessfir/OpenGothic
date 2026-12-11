@@ -11,7 +11,8 @@
     <string name="og_retry">Повторить</string>
     <string name="og_import">Импорт файлов игры</string>
     <string name="og_import_from_zip">ZIP-файл</string>
-    <string name="og_import_from_folder">Папка игры</string>
+    <string name="og_import_from_folder">Папка игры или установщик GOG</string>
+    <string name="og_import_choose_installer">Выберите установщик</string>
     <string name="og_view_on_steam">Открыть в Steam</string>
     <string name="og_uninstall">Удалить</string>
     <string name="og_sign_out">Выйти</string>

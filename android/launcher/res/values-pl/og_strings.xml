@@ -11,7 +11,8 @@
     <string name="og_retry">Spróbuj ponownie</string>
     <string name="og_import">Importuj pliki gry</string>
     <string name="og_import_from_zip">Plik ZIP</string>
-    <string name="og_import_from_folder">Folder gry</string>
+    <string name="og_import_from_folder">Folder gry lub instalator GOG</string>
+    <string name="og_import_choose_installer">Wybierz instalator</string>
     <string name="og_view_on_steam">Zobacz w Steam</string>
     <string name="og_uninstall">Odinstaluj</string>
     <string name="og_sign_out">Wyloguj</string>

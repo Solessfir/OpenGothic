@@ -13,7 +13,7 @@ The default build is **Gothic Launcher** (`org.opengothic.launcher`): one app fo
 3. Pick a game on the left and tap **Download**. Gothic and Gothic II need to be in your Steam library; Archolos is free and is added to it when you download.
 
 Downloads continue in the background with a notification and can be paused. Only the files the engine reads are kept: `Data`, `_work` and the game's own ini files, never executables or Windows plugins.
-Without a Steam account, **Import game files** takes the game folder as it is on Windows, either copied to the phone or as a ZIP, or a `game-data.zip` from the setup scripts (see below); the launcher keeps only what the engine reads and detects which game it holds.
+Without a Steam account, **Import game files** takes the game folder as it is on Windows, either copied to the phone or as a ZIP, GOG's offline installer, or a `game-data.zip` from the setup scripts (see below); the launcher keeps only what the engine reads and detects which game it holds.
 The library art comes from Steam's image servers and is kept for offline use. Steam needs Android 8; ZIP import works on Android 7.
 
 The launcher supports English, German, Polish, Russian and Spanish. It follows German, Polish and Russian game installations; otherwise it uses the phone's language.
@@ -143,6 +143,10 @@ For [APK + ZIP installation](SETUP.md#install-without-usb),
 install the APK, launch it, choose `game-data.zip`, and wait for extraction.
 Existing installations can reopen import through the launcher icon's **Import files** shortcut.
 No ZArchiver or manual access to `Android/data` is needed.
+
+To install from GOG's offline installer, copy its download folder with the `setup_*.exe` and `setup_*-1.bin` files to the phone and pick it under **Import game files** > **Game folder or GOG installer**.
+When the folder holds installers for several languages, the launcher asks which one to install.
+Installers made with Inno Setup 5.2.5 or newer are supported; Wine or Winlator is not needed.
 
 For a direct ADB copy, launch once, close the app, and copy your installation:
 

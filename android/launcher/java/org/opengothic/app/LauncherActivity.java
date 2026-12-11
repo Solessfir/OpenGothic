@@ -346,6 +346,7 @@ public final class LauncherActivity extends AppCompatActivity {
             if (importing && !Importer.running) {
                 importing = false;
                 if (Importer.error != null) message(Importer.error);
+                else if (Importer.installers != null) chooseInstaller();
                 else if (Importer.imported != null) {
                     select(indexOf(Importer.imported));
                     offerDeleteArchive(Library.byFolder(Importer.imported), Importer.source);
@@ -693,6 +694,20 @@ public final class LauncherActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
+    private void chooseInstaller() {
+        String[] names = Importer.installers.toArray(new String[0]);
+        Importer.installers = null;
+        new FocusDialog(this)
+                .setTitle(R.string.og_import_choose_installer)
+                .setItems(names, (d, which) -> {
+                    Importer.install(this, names[which]);
+                    importing = true;
+                })
+                .setNegativeButton(R.string.og_cancel, (d, which) -> Importer.cancelChoice(this))
+                .setOnCancelListener(d -> Importer.cancelChoice(this))
                 .show();
     }
 
