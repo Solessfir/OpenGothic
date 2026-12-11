@@ -1,3 +1,15 @@
+0.8.5
+- Install games straight from GOG offline installers: Import game files › Game folder or GOG installer
+- Fixed missing in-game music in Gothic and Gothic II
+- Fixed objects vanishing for single frames on Snapdragon 8 Gen 2 (Adreno 740)
+- Fixed a crash in some Archolos dialogues
+- Fixed shimmering shadows at the 256 shadow setting
+- Distant crate stacks and similar props no longer lose parts, and they no longer pop in while walking
+- The hero no longer climbs through a grate overhead
+- Optional Strafe left and Strafe right touch buttons in Edit HUD, and the left buttons stay clear of the camera cutout
+- Warning when a copied game has no music files
+- Easier to read What's new
+
 0.8.4
 - Much faster geometry and shadow rendering on Adreno 740+ and Samsung Xclipse 940
 - Lower-detail mesh LODs for distant objects and shadows
