@@ -116,6 +116,24 @@ static GothicShader shaderSource(std::string_view name) {
   return GothicShader::get(name);
   }
 
+static ShadowMethod supportedShadowMethods() {
+  ShadowMethod ret = ShadowMethod::ShadowMap;
+  if(Shaders::isVsmSupported())
+    ret = ret | ShadowMethod::VirtualShadowMap;
+  if(Shaders::isRtsmSupported())
+    ret = ret | ShadowMethod::SoftwareRayTracing;
+  return ret;
+  }
+
+static ShadowMethod preferredShadowMethods() {
+  auto& gpu = Resources::device().properties();
+
+  ShadowMethod ret = ShadowMethod::ShadowMap;
+  if(gpu.type == DeviceType::Discrete && gpu.meshlets.meshShader && gpu.raytracing.rayQuery)
+    ret = ret | ShadowMethod::SoftwareRayTracing;
+  return ret;
+  }
+
 Shaders* Shaders::instance = nullptr;
 
 Shaders::Shaders() {
@@ -181,15 +199,24 @@ void Shaders::setupOptions() {
   opts.doRayQuery       = opts.doRtScene && opts.doBindless;
   opts.doMeshShading    = gpu.meshlets.meshShader && CommandLine::inst().isMeshShading();
   opts.doTesselation    = hasTesselation();
-  opts.doSoftwareShadow = Shaders::isRtsmSupported() && CommandLine::inst().isSoftwareShadow();
-  opts.doVirtualShadow  = Shaders::isVsmSupported()  && CommandLine::inst().isVirtualShadow();
   opts.doGi             = opts.doRayQuery ? CommandLine::inst().isRtGi() : GiMethod::None;
 
   opts.doSoftwareRT     = false;
+
+  const auto available = supportedShadowMethods() & ~CommandLine::inst().isShadowsDisabled();
+  const auto enabled   = CommandLine::inst().isShadowsEnabled() & available;
+  const auto useShadow = bool(enabled) ? enabled : preferredShadowMethods() & available;
+
+  if(bool(useShadow & ShadowMethod::SoftwareRayTracing))
+    opts.doShadows = ShadowMethod::SoftwareRayTracing;
+  else if(bool(useShadow & ShadowMethod::VirtualShadowMap))
+    opts.doShadows = ShadowMethod::VirtualShadowMap;
+  else
+    opts.doShadows = ShadowMethod::ShadowMap;
+
   // Which render path this GPU takes, so a slow report can be compared with one from another GPU
   Log::i("Render path: bindless=",opts.doBindless," meshShader=",opts.doMeshShading," rayQuery=",opts.doRayQuery,
-         " tesselation=",opts.doTesselation," virtualShadow=",opts.doVirtualShadow," softwareShadow=",opts.doSoftwareShadow,
-         " gi=",int(opts.doGi));
+         " tesselation=",opts.doTesselation," shadows=",int(opts.doShadows)," gi=",int(opts.doGi));
   }
 
 void Shaders::compileKeyShaders() {
@@ -536,7 +563,7 @@ void Shaders::compileShaders() noexcept {
 
     rtsmClear       = computeShader("rtsm_clear.comp.sprv");
     rtsmPages       = computeShader("rtsm_mark_pages.comp.sprv");
-    rtsmFogPages    = computeShader("rtsm_mark_fog_pages.comp.sprv");
+    // rtsmFogPages = computeShader("rtsm_mark_fog_pages.comp.sprv");
     rtsmHiZ         = computeShader("rtsm_hiz_pages.comp.sprv");
 
     rtsmCulling     = computeShader("rtsm_culling.comp.sprv");
@@ -560,7 +587,7 @@ void Shaders::compileShaders() noexcept {
     rtsmPrimOmni     = computeShader("rtsm_omni_primitive.comp.sprv");
     rtsmRasterOmni   = computeShader("rtsm_omni_raster.comp.sprv");
 
-    rtsmRendering    = computeShader("rtsm_rendering.comp.sprv");
+    // rtsmRendering = computeShader("rtsm_rendering.comp.sprv");
     rtsmRenderingOmni= computeShader("rtsm_omni_rendering.comp.sprv");
     rtsmDbg          = postEffect("rtsm_dbg", RenderState::ZTestMode::Always);
     }

@@ -28,17 +28,16 @@ class Shaders {
       };
 
     struct Options {
-      bool     doBindless        = false;
-      bool     doRtScene         = false;
-      bool     doRayQuery        = false;
-      bool     doMeshShading     = false;
-      bool     doTesselation     = false;
-      bool     doVirtualShadow   = false;
-      bool     doSoftwareShadow  = false;
-      GiMethod doGi              = GiMethod::None;
+      bool         doBindless        = false;
+      bool         doRtScene         = false;
+      bool         doRayQuery        = false;
+      bool         doMeshShading     = false;
+      bool         doTesselation     = false;
+      ShadowMethod doShadows         = ShadowMethod::ShadowMap;
+      GiMethod     doGi              = GiMethod::None;
 
-      bool     doSoftwareRT      = false;
-      uint32_t swRenderingPreset = 0;
+      bool         doSoftwareRT      = false;
+      uint32_t     swRenderingPreset = 0;
       };
 
     static Shaders& inst(bool waitCompiler = true);

@@ -105,13 +105,10 @@ Renderer::Renderer() {
 
   Gothic::inst().togglePathtrace.bind(this, &Renderer::togglePathtrace);
 
-  settings.giMethod         = Shaders::options().doGi;
-  if(Shaders::options().doSoftwareShadow)
-    settings.shadowMethod = ShadowMethod::SoftwareRayTracing;
-  else if(Shaders::options().doVirtualShadow)
-    settings.shadowMethod = ShadowMethod::VirtualShadowMap;
-  settings.swrEnabled       = Shaders::options().swRenderingPreset>0;
-  settings.swrtEnabled      = Shaders::options().doSoftwareRT;
+  settings.giMethod     = Shaders::options().doGi;
+  settings.shadowMethod = Shaders::options().doShadows;
+  settings.swrEnabled   = Shaders::options().swRenderingPreset > 0;
+  settings.swrtEnabled  = Shaders::options().doSoftwareRT;
 
   sky.sampler = Tempest::Sampler::bilinear();
   sky.sampler.vClamp = ClampMode::ClampToEdge;
@@ -1634,6 +1631,7 @@ void Renderer::drawRtsm(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView
     push.meshletCount = uint32_t(clusters.size());
     cmd.setPushData(push);
 
+    /*
     if(sky.quality==VolumetricHQ) {
       cmd.setBinding(0, epipolar.epTrace);
       cmd.setBinding(1, sceneUbo);
@@ -1642,6 +1640,7 @@ void Renderer::drawRtsm(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView
       cmd.setPipeline(shaders.rtsmFogPages);
       cmd.dispatchThreads(epipolar.epTrace.size());
       }
+    */
 
     cmd.setBinding(0, outputImage);
     cmd.setBinding(1, sceneUbo);
@@ -1745,6 +1744,9 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
   const auto& lightsSsbo   = wview.lights().lightsSsbo();
   const auto  maxMeshlets  = drawCmd.maxMeshlets();
   const auto  lightsTotal  = uint32_t(wview.lights().size());
+
+  if(lightsTotal==0)
+    return;
 
   // alloc resources, for omni-lights
   auto& posList        = usesScratch(rtsm.posList,        64*1024*1024); // arbitrary
@@ -1885,10 +1887,10 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
 
   // in tile primitives
   {
+    const auto maxGroupsX = uint32_t(Resources::device().properties().compute.maxGroups.x);
     struct Push { Vec3 originLwc; float znear; } push = {};
     push.originLwc = scene.originLwc;
     push.znear     = scene.znear;
-    cmd.setPushData(push);
     cmd.setBinding(0, lightTiles);
     cmd.setBinding(1, sceneUbo);
     cmd.setBinding(2, gbufNormal);
@@ -1901,9 +1903,11 @@ void Renderer::drawRtsmOmni(Tempest::Encoder<Tempest::CommandBuffer>& cmd, World
     cmd.setBinding(9, dbg64);
 
     cmd.setPipeline(shaders.rtsmTaskOmni);
+    cmd.setPushData(maxGroupsX);
     cmd.dispatch(1);
 
     cmd.setPipeline(shaders.rtsmPrimOmni);
+    cmd.setPushData(push);
     cmd.dispatchIndirect(drawTasks, 0);
   }
 
@@ -2199,8 +2203,9 @@ void Renderer::drawShadowResolve(Encoder<CommandBuffer>& cmd, const WorldView& w
     cmd.setBinding(11,scene.rtScene.rtDesc);
     }
   else if(shadow.directLightPso==&shaders.rtsmDirectLight) {
+    const bool hasPointLights = wview.lights().size() != 0 && !rtsm.outputImageClr.isEmpty();
     cmd.setBinding(4, rtsm.outputImage);
-    cmd.setBinding(5, rtsm.outputImageClr.isEmpty() ? Resources::fallbackBlack() : textureCast<Texture2d&>(rtsm.outputImageClr));
+    cmd.setBinding(5, hasPointLights ? textureCast<Texture2d&>(rtsm.outputImageClr) : Resources::fallbackBlack());
     }
   else if(shadow.directLightPso==&shaders.directLightMask) {
     cmd.setBinding(4, shadow.mask, Sampler::nearest());
@@ -2279,7 +2284,7 @@ void Renderer::prepareCharacterCapsules(uint8_t fId, const Camera& camera) {
 
 void Renderer::drawLights(Encoder<CommandBuffer>& cmd, const WorldView& wview) {
   static bool light = true;
-  if(!light)
+  if(!light || wview.lights().size()==0)
     return;
 
   if(settings.shadowMethod==ShadowMethod::SoftwareRayTracing && !rtsm.outputImageClr.isEmpty())
@@ -2581,7 +2586,8 @@ void Renderer::prepareFog(Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview
 void Renderer::prepareEpipolar(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview) {
   const bool doVolumetricFog = sky.quality!=VolumetricLQ && sky.quality!=PathTrace;
   if(!doVolumetricFog ||
-     (settings.shadowMethod!=ShadowMethod::VirtualShadowMap && settings.shadowMethod!=ShadowMethod::SoftwareRayTracing)) {
+     (settings.shadowMethod!=ShadowMethod::VirtualShadowMap &&
+      (settings.shadowMethod!=ShadowMethod::SoftwareRayTracing || sky.quality!=Epipolar))) {
     return;
     }
 
@@ -2598,10 +2604,7 @@ void Renderer::prepareEpipolar(Tempest::Encoder<Tempest::CommandBuffer>& cmd, Wo
   cmd.setBinding(2, scene.uboGlobal[SceneGlobals::V_Main]);
   cmd.setBinding(3, epipoles);
   cmd.setBinding(4, zbuffer);
-  if(settings.shadowMethod==ShadowMethod::VirtualShadowMap)
-    cmd.setPipeline(shaders.fogEpipolarVsm);
-  else if(settings.shadowMethod==ShadowMethod::SoftwareRayTracing)
-    cmd.setPipeline(shaders.fogEpipolarVsm);
+  cmd.setPipeline(shaders.fogEpipolarVsm);
   cmd.dispatch(uint32_t(epTrace.h()));
   }
 
