@@ -422,6 +422,8 @@ void MainWindow::setControllerInput(bool enabled) {
 #if defined(__MOBILE_PLATFORM__)
   touchHeldAction.reset();
   touchTapRelease.reset();
+  touchStrafe.reset();
+  touchStrafeReleased=false;
   touchWheelOwned=false;
   touchMovementBlocked=false;
   touchLookIdle=0;

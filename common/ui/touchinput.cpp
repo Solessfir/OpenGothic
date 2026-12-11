@@ -59,6 +59,22 @@ void TouchInput::setDebugLeftInset(int inset) {
   update();
   }
 
+void TouchInput::setSafeEdges(int left, int right) {
+  if(leftEdge==left && rightEdge==right) return;
+  leftEdge  = left;
+  rightEdge = right;
+  update();
+  }
+
+float TouchInput::leftLimit() const {
+  return float(std::max(margins().left,leftEdge));
+  }
+
+float TouchInput::rightLimit() const {
+  const int right = w()-margins().right;
+  return float(rightEdge>0 ? std::min(right,rightEdge) : right);
+  }
+
 void TouchInput::setDebugSafeArea(Rect area) {
   if(debugSafeArea==area) return;
   debugSafeArea=area;
@@ -541,8 +557,8 @@ TouchInput::ButtonShape TouchInput::buttonShape(size_t index) const {
   // Laid out on a 1280x720 reference screen: Attack in the bottom-right corner, three actions on an arc around it
   // within the thumb's reach, and the two buttons with hold wheels in the top-right corner.
   const auto  m      = margins();
-  const float left   = float(m.left);
-  const float right  = float(w()-m.right);
+  const float left   = leftLimit();
+  const float right  = rightLimit();
   const float top    = float(m.top);
   const float bottom = float(h()-m.bottom);
   const float u      = layoutUnit();
@@ -561,10 +577,12 @@ TouchInput::ButtonShape TouchInput::buttonShape(size_t index) const {
     case Command::Jump:      ret = {arc(140.f),42.f*u};                       break;
     case Command::Weapon:    ret = {arc(100.f),42.f*u};                       break;
     case Command::Bow:       ret = {PointF(right-52.f*u,top+266.f*u),36.f*u}; break;
-    case Command::QuickSave: ret = {PointF(left+52.f*u,top+156.f*u),28.f*u};  break;
-    case Command::QuickLoad: ret = {PointF(left+52.f*u,top+256.f*u),28.f*u};  break;
-    case Command::HealthPotion: ret = {PointF(left+60.f*u,top+356.f*u),36.f*u}; break;
-    case Command::ManaPotion:   ret = {PointF(left+60.f*u,top+486.f*u),36.f*u}; break;
+    case Command::QuickSave: ret = {PointF(left+28.f*u,top+156.f*u),28.f*u};  break;
+    case Command::QuickLoad: ret = {PointF(left+28.f*u,top+256.f*u),28.f*u};  break;
+    case Command::HealthPotion: ret = {PointF(left+36.f*u,top+356.f*u),36.f*u}; break;
+    case Command::ManaPotion:   ret = {PointF(left+36.f*u,top+486.f*u),36.f*u}; break;
+    case Command::StrafeLeft:   ret = {PointF(attack.x-500.f*u,attack.y),36.f*u}; break;
+    case Command::StrafeRight:  ret = {PointF(attack.x-340.f*u,attack.y),36.f*u}; break;
     default:                 ret = {attack,78.f*u};                           break;
     }
 
@@ -593,7 +611,7 @@ bool TouchInput::buttonShown(size_t index) const {
   if(uiActive)
     return !inventoryNavigation && (c==Command::Back || (!documentOpen && c==Command::Accept));
   // Jump and Draw do nothing in the water, so their space turns the camera instead
-  if(swimming && (c==Command::Jump || c==Command::Weapon || c==Command::Bow))
+  if(swimming && (c==Command::Jump || c==Command::Weapon || c==Command::Bow || c==Command::StrafeLeft || c==Command::StrafeRight))
     return false;
   return c!=Command::Block || blockVisible();
   }
@@ -628,12 +646,13 @@ bool TouchInput::blockVisible() const {
 
 void TouchInput::drawControls(Painter& p) {
   enum Image : uint8_t { Attack, Use, Block, Jump, Draw, Sheathe, Menu, Inventory, Pressed, PressedSquare, Transform, TurnBack, Bow, QuickSave, QuickLoad,
-                         HealthPotion, ManaPotion, Stats, Journal };
+                         HealthPotion, ManaPotion, Stats, Journal, StrafeLeft, StrafeRight };
   if(textures.empty()) {
     for(auto name:{"touch_attack.png","touch_use.png","touch_block.png","touch_jump.png","touch_draw.png","touch_sheathe.png",
                    "touch_menu.png","touch_inventory.png","touch_pressed.png","touch_pressed_square.png",
                    "touch_transform.png","touch_turnback.png","touch_bow.png","touch_quicksave.png","touch_quickload.png",
-                   "touch_health.png","touch_mana.png","touch_stats.png","touch_journal.png"})
+                   "touch_health.png","touch_mana.png","touch_stats.png","touch_journal.png",
+                   "touch_strafe_left.png","touch_strafe_right.png"})
       textures.push_back(Resources::loadTexturePm(TouchAsset::pixmap(name)));
     }
   // Nothing over game menus, videos and loading screens; dialogue keeps Back and Accept, documents keep Back
@@ -743,6 +762,14 @@ void TouchInput::drawControls(Painter& p) {
         image(ManaPotion,b.center,d/0.97f);
         below(b.center,b.radius,"Mana","");
         break;
+      case Command::StrafeLeft:
+        image(StrafeLeft,b.center,d/0.97f);
+        below(b.center,b.radius,"Strafe left","");
+        break;
+      case Command::StrafeRight:
+        image(StrafeRight,b.center,d/0.97f);
+        below(b.center,b.radius,"Strafe right","");
+        break;
       default:
         if(armed && !uiActive && transformSpell) {
           image(Transform,b.center,d/0.97f);
@@ -771,7 +798,7 @@ bool TouchInput::hiddenByDefault(size_t index) {
   // Extra buttons the player turns on in the HUD editor
   const auto c = Buttons[index];
   return c==Command::QuickSave || c==Command::QuickLoad || c==Command::Bow || c==Command::HealthPotion || c==Command::ManaPotion ||
-         c==Command::Stats || c==Command::Journal;
+         c==Command::Stats || c==Command::Journal || c==Command::StrafeLeft || c==Command::StrafeRight;
   }
 
 void TouchInput::resetPlaces() {
@@ -909,7 +936,7 @@ void TouchInput::editDrag(MouseEvent& e) {
   // Snap to the screen edges and to the center lines of the other buttons
   const auto  m = margins();
   const float r = buttonShape(size_t(editButton)).radius;
-  float xs[std::size(Buttons)+2] = {float(m.left)+r,float(w()-m.right)-r};
+  float xs[std::size(Buttons)+2] = {leftLimit()+r,rightLimit()-r};
   float ys[std::size(Buttons)+2] = {float(m.top)+r,float(h()-m.bottom)-r};
   size_t n = 2;
   for(size_t i=0;i<std::size(Buttons);++i) {

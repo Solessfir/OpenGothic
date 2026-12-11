@@ -36,6 +36,8 @@ const Entry entries[] = {
   {"Quickload",       "Schnellladen",      "Szybkie wczytanie",      "Загрузить"},
   {"Health",          "Heilung",           "Zdrowie",                "Здоровье"},
   {"Mana",            "Mana",              "Mana",                   "Мана"},
+  {"Strafe left",     "Seitwärts links",   "Krok w lewo",            "Шаг влево"},
+  {"Strafe right",    "Seitwärts rechts",  "Krok w prawo",           "Шаг вправо"},
   {"Accept",          "Annehmen",          "Akceptuj",               "Принять"},
   {"Action",          "Aktion",            "Akcja",                  "Действие"},
   {"Attack",          "Angriff",           "Atak",                   "Атака"},

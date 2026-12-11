@@ -42,6 +42,8 @@ class TouchInput : public Tempest::Widget {
       Bow,
       Stats,
       Journal,
+      StrafeLeft,
+      StrafeRight,
       };
 
     using CommandHandler = std::function<void(Command,bool)>;
@@ -78,6 +80,9 @@ class TouchInput : public Tempest::Widget {
     void            setButtonsHidden(bool hidden);
     void            setDebugLeftInset(int inset);
     void            setDebugSafeArea(Tempest::Rect area);
+    // The buttons stay clear of a camera cutout: the left column lines up with the FPS text at left,
+    // and the right side starts at the safe area's edge.
+    void            setSafeEdges(int left, int right);
     void            setMenuAdjustment(bool enabled);
     void            setLockPicking(bool enabled);
     void            setTransformed(bool enabled);
@@ -97,6 +102,8 @@ class TouchInput : public Tempest::Widget {
 
   private:
     int debugLeftInset = 0;
+    int leftEdge  = 0;
+    int rightEdge = 0;
     Tempest::Rect debugSafeArea;
 
     enum class Role : uint8_t {
@@ -143,6 +150,8 @@ class TouchInput : public Tempest::Widget {
       };
     ButtonShape buttonShape(size_t index) const;
     float       layoutUnit() const;
+    float       leftLimit() const;
+    float       rightLimit() const;
     bool buttonShown(size_t index) const;
     int  buttonAt(Tempest::Point pos) const;
     bool buttonPressed(Command command) const;
@@ -152,7 +161,7 @@ class TouchInput : public Tempest::Widget {
 
     static constexpr Command Buttons[] = {Command::Back,Command::Inventory,Command::Jump,Command::Weapon,Command::Accept,Command::Block,
                                           Command::QuickSave,Command::QuickLoad,Command::Bow,Command::HealthPotion,Command::ManaPotion,
-                                          Command::Stats,Command::Journal};
+                                          Command::Stats,Command::Journal,Command::StrafeLeft,Command::StrafeRight};
     static constexpr int     ButtonSizes[] = {70,85,100,120,140}; // percent, cycled by a tap
     static constexpr int     MinSize = 60;
     static constexpr int     MaxSize = 160;

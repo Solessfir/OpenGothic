@@ -699,6 +699,14 @@ void MainWindow::applySystemWheelSelection(size_t selected,bool touch) {
   }
 
 #if defined(__MOBILE_PLATFORM__)
+void MainWindow::releaseTouchStrafe() {
+  if(!touchStrafe)
+    return;
+  player.onKeyReleased(*touchStrafe,KeyCodec::Mapping::Secondary);
+  touchStrafe.reset();
+  touchStrafeReleased=false;
+  }
+
 bool MainWindow::onTouchWheel(TouchInput::Command command, TouchInput::WheelPhase phase, Point pos) {
   if(phase==TouchInput::WheelPhase::Begin) Feedback::setGamepad(false);
   using Phase=TouchInput::WheelPhase;
@@ -856,6 +864,27 @@ void MainWindow::onTouchCommand(TouchInput::Command command, bool pressed) {
       player.onKeyPressed(KeyCodec::WeaponBow,Event::K_NoKey,KeyCodec::Mapping::Secondary);
     return;
     }
+  if(command==TouchInput::Command::StrafeLeft || command==TouchInput::Command::StrafeRight) {
+    // Held like the strafe keys, on the secondary mapping so a keyboard keeps its own
+    const auto action=command==TouchInput::Command::StrafeLeft ? KeyCodec::Left : KeyCodec::Right;
+    auto pl=Gothic::inst().player();
+    if(!pressed) {
+      if(touchStrafe!=action)
+        return;
+      touchStrafeReleased=true;
+      if(Application::tickCount()>=touchStrafeUntil)
+        releaseTouchStrafe();
+      return;
+      }
+    if(!uiActive && !Gothic::inst().isPause() && pl!=nullptr && !pl->isDown()) {
+      releaseTouchStrafe();
+      player.onKeyPressed(action,Event::K_NoKey,KeyCodec::Mapping::Secondary);
+      touchStrafe         = action;
+      touchStrafeUntil    = Application::tickCount()+TouchStrafeTapMs;
+      touchStrafeReleased = false;
+      }
+    return;
+    }
   if(command==TouchInput::Command::Block) {
     if(!pressed)
       player.controllerCombat(1,false);
@@ -948,6 +977,8 @@ void MainWindow::onTouchCommand(TouchInput::Command command, bool pressed) {
     case TouchInput::Command::Bow:
     case TouchInput::Command::Stats:
     case TouchInput::Command::Journal:
+    case TouchInput::Command::StrafeLeft:
+    case TouchInput::Command::StrafeRight:
     case TouchInput::Command::Block:
     case TouchInput::Command::TapAccept: return;
     }
@@ -1691,6 +1722,8 @@ uint64_t MainWindow::tick() {
     player.onKeyReleased(touchTapRelease->action,touchTapRelease->mapping);
     touchTapRelease.reset();
     }
+  if(touchStrafeReleased && Application::tickCount()>=touchStrafeUntil)
+    releaseTouchStrafe();
 #endif
   update();
   return dt;
@@ -2221,10 +2254,13 @@ void MainWindow::render(){
       const float fpsDensity = std::max(uiScale(),1.f);
       const int fpsMargin = int(16.f*fpsDensity);
       const auto& fpsFont = Resources::font(fpsDensity);
+#if defined(__MOBILE_PLATFORM__)
+      const auto overlaySafeArea=safeArea();
+      mobileUi.setSafeEdges(overlaySafeArea.x+fpsMargin,overlaySafeArea.x+overlaySafeArea.w);
+#endif
 #if defined(__ANDROID__)
       // Reserve three digits so ordinary FPS changes do not shift the debug legend.
       const int fpsWidth = std::max(fpsFont.textSize("999 FPS").w,fpsFont.textSize(fpsText).w);
-      const auto overlaySafeArea=safeArea();
       mobileUi.setDebugSafeArea(overlaySafeArea);
       mobileUi.setDebugLeftInset(showFps ? fpsMargin+fpsWidth : 0);
 #endif

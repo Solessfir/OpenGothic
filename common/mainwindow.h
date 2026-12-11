@@ -244,12 +244,18 @@ class MainWindow : public Tempest::Window {
     TouchInput                mobileUi;
     bool                      touchWheelOwned=false;
     bool onTouchWheel(TouchInput::Command command, TouchInput::WheelPhase phase, Tempest::Point pos);
+    void releaseTouchStrafe();
     static constexpr uint64_t TouchLookSteerHoldMs=150;
     uint64_t                  touchLookIdle=0;
     uint64_t                  touchLookSteerIdle=TouchLookSteerHoldMs;
     bool                      touchMovementBlocked=false;
     std::optional<KeyCodec::ActionMapping> touchHeldAction;
     std::optional<KeyCodec::ActionMapping> touchTapRelease;
+    // A strafe button tap arrives as press and release together, so it is held for a short step
+    static constexpr uint64_t TouchStrafeTapMs=250;
+    std::optional<KeyCodec::Action> touchStrafe;
+    uint64_t                  touchStrafeUntil=0;
+    bool                      touchStrafeReleased=false;
 #endif
     uint64_t                  lastTick=0;
 
